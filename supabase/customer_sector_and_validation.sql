@@ -6,7 +6,8 @@ alter table public.customers
 
 update public.customers
 set sector = 'others'
-where sector is null;
+where sector is null
+    or sector not in ('public', 'private', 'defense', 'others');
 
 alter table public.customers
     alter column sector set not null;
@@ -21,16 +22,26 @@ alter table public.customers
 alter table public.customers
     drop constraint if exists customers_email_check;
 
+update public.customers
+set email = null
+where email is not null
+    and email !~* E'^[^@[:space:]]+@[^@[:space:]]+\\.[^@[:space:]]+$';
+
 alter table public.customers
     add constraint customers_email_check
-    check (email is null or email ~* '^[^@[:space:]]+@[^@[:space:]]+\\.[^@[:space:]]+$');
+        check (email is null or email ~* E'^[^@[:space:]]+@[^@[:space:]]+\\.[^@[:space:]]+$');
 
 alter table public.customers
     drop constraint if exists customers_phone_check;
 
+update public.customers
+set phone = null
+where phone is not null
+    and phone !~ E'^\\+?[0-9()\\-[:space:]]{7,25}$';
+
 alter table public.customers
     add constraint customers_phone_check
-    check (phone is null or phone ~ '^\\+?[0-9()\\-[:space:]]{7,25}$');
+        check (phone is null or phone ~ E'^\\+?[0-9()\\-[:space:]]{7,25}$');
 
 alter table public.quotations
     drop constraint if exists quotations_amounts_check;
