@@ -6,7 +6,7 @@ from typing import Any, Dict, List
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.dependencies import get_current_user, get_database_client
-from app.models import AuthCredentials, CustomerCodeCreate, CustomerCreate, QuotationCreate
+from app.models import AuthCredentials, CustomerCodeCreate, CustomerCreate, CustomerUpdate, QuotationCreate
 from app.supabase_client import get_supabase_client
 
 router = APIRouter(prefix="/api")
@@ -154,6 +154,65 @@ def create_customer(
         if code_created:
             client.table("customer_codes").delete().eq("combined", combined).execute()
         raise HTTPException(status_code=502, detail=f"Unable to create customer and code in Supabase: {error}") from error
+
+
+@router.put("/customers/{customer_id}")
+def update_customer(
+    customer_id: str,
+    payload: CustomerUpdate,
+    user: Any = Depends(get_current_user),
+    client: Any = Depends(get_database_client),
+) -> Dict[str, Any]:
+    industry_code = payload.industry_code.strip().upper()
+    customer_index = payload.customer_code.strip()
+    if not re.fullmatch(r"[A-Z]{2}", industry_code) or not re.fullmatch(r"\d{4}", customer_index):
+        raise HTTPException(status_code=422, detail="Customer code must contain 2 letters followed by 4 digits.")
+
+    new_code = industry_code + customer_index
+    try:
+        current_result = client.table("customers").select("customer_code").eq("id", customer_id).maybe_single().execute()
+        current = response_data(current_result)
+        if not current:
+            raise HTTPException(status_code=404, detail="Customer not found.")
+        old_code = current.get("customer_code")
+
+        if old_code != new_code:
+            existing = client.table("customer_codes").select("combined").eq("combined", new_code).maybe_single().execute()
+            if response_data(existing):
+                raise HTTPException(status_code=409, detail=f"Customer code {new_code} already exists.")
+            client.table("customer_codes").update(
+                {"industry_code": industry_code, "customer_code": customer_index, "combined": new_code}
+            ).eq("combined", old_code).execute()
+
+        body = payload.model_dump(exclude={"industry_code"})
+        body["customer_code"] = new_code
+        result = client.table("customers").update(body).eq("id", customer_id).execute()
+        rows = response_data(result) or []
+        return rows[0] if rows else body
+    except HTTPException:
+        raise
+    except Exception as error:
+        raise HTTPException(status_code=502, detail=f"Unable to update customer in Supabase: {error}") from error
+
+
+@router.delete("/customers/{customer_id}")
+def delete_customer(
+    customer_id: str,
+    _: Any = Depends(get_current_user),
+    client: Any = Depends(get_database_client),
+) -> Dict[str, str]:
+    try:
+        current_result = client.table("customers").select("customer_code").eq("id", customer_id).maybe_single().execute()
+        current = response_data(current_result)
+        if not current:
+            raise HTTPException(status_code=404, detail="Customer not found.")
+        client.table("customers").delete().eq("id", customer_id).execute()
+        client.table("customer_codes").delete().eq("combined", current.get("customer_code")).execute()
+        return {"message": "Customer deleted successfully."}
+    except HTTPException:
+        raise
+    except Exception as error:
+        raise HTTPException(status_code=502, detail=f"Unable to delete customer in Supabase: {error}") from error
 
 
 @router.get("/quotations")

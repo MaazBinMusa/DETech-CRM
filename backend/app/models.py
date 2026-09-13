@@ -28,6 +28,10 @@ class CustomerCreate(BaseModel):
     notes: Optional[str] = Field(default=None, max_length=2000)
 
 
+class CustomerUpdate(CustomerCreate):
+    pass
+
+
 class QuotationCreate(BaseModel):
     customer_name: str = Field(min_length=1, max_length=200)
     rfq_description: str = Field(min_length=1, max_length=2000)

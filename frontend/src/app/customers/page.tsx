@@ -33,6 +33,8 @@ export default function CustomersPage() {
   const [loadingSession, setLoadingSession] = useState(true);
   const [customers, setCustomers] = useState<CustomerRow[]>([]);
   const [form, setForm] = useState(emptyForm);
+  const [search, setSearch] = useState("");
+  const [editingCustomerId, setEditingCustomerId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -103,8 +105,9 @@ export default function CustomersPage() {
     };
 
     try {
-      await apiRequest<CustomerRow>("/api/customers", {
-        method: "POST",
+      const endpoint = editingCustomerId ? `/api/customers/${editingCustomerId}` : "/api/customers";
+      await apiRequest<CustomerRow>(endpoint, {
+        method: editingCustomerId ? "PUT" : "POST",
         authenticated: true,
         body: JSON.stringify(payload),
       });
@@ -116,9 +119,47 @@ export default function CustomersPage() {
 
     setSubmitting(false);
     setForm(emptyForm);
-    setMessage("Customer created successfully.");
+    setEditingCustomerId(null);
+    setMessage(editingCustomerId ? "Customer updated successfully." : "Customer created successfully.");
     await fetchCustomers();
   };
+
+  const editCustomer = (customer: CustomerRow) => {
+    setEditingCustomerId(customer.id);
+    setForm({
+      customerName: customer.customer_name,
+      contactName: customer.contact_name || "",
+      industry: customer.industry || "",
+      sector: customer.sector || "others",
+      industryCode: customer.customer_code.slice(0, 2),
+      customerIndex: customer.customer_code.slice(2),
+      email: customer.email || "",
+      phone: customer.phone || "",
+      notes: customer.notes || "",
+    });
+    setError("");
+    setMessage("");
+  };
+
+  const deleteCustomer = async (customer: CustomerRow) => {
+    if (!window.confirm(`Delete ${customer.customer_name}?`)) return;
+    try {
+      await apiRequest(`/api/customers/${customer.id}`, { method: "DELETE", authenticated: true });
+      setMessage("Customer deleted successfully.");
+      if (editingCustomerId === customer.id) {
+        setEditingCustomerId(null);
+        setForm(emptyForm);
+      }
+      await fetchCustomers();
+    } catch (deleteError) {
+      setError(deleteError instanceof Error ? deleteError.message : "Unable to delete the customer.");
+    }
+  };
+
+  const filteredCustomers = customers.filter((customer) => {
+    const query = search.trim().toLowerCase();
+    return !query || customer.customer_name.toLowerCase().includes(query) || customer.customer_code.toLowerCase().includes(query);
+  });
 
   if (loadingSession) {
     return (
@@ -149,7 +190,10 @@ export default function CustomersPage() {
             onSubmit={handleSubmit}
             className="rounded-2xl border border-slate-200 bg-white p-6 shadow-lg dark:border-slate-800 dark:bg-slate-900"
           >
-            <h2 className="mb-5 text-xl font-bold text-slate-900 dark:text-white">Add a customer</h2>
+            <div className="mb-5 flex items-center justify-between gap-3">
+              <h2 className="text-xl font-bold text-slate-900 dark:text-white">{editingCustomerId ? "Edit customer" : "Add a customer"}</h2>
+              {editingCustomerId ? <button type="button" onClick={() => { setEditingCustomerId(null); setForm(emptyForm); }} className="text-sm font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white">Cancel edit</button> : null}
+            </div>
 
             <div className="grid gap-5 md:grid-cols-2">
               <div className="md:col-span-2">
@@ -298,12 +342,18 @@ export default function CustomersPage() {
 
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-lg dark:border-slate-800 dark:bg-slate-900">
             <h2 className="mb-5 text-xl font-bold text-slate-900 dark:text-white">Saved customers</h2>
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search by customer name or code"
+              className="mb-4 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            />
 
-            {customers.length === 0 ? (
+            {filteredCustomers.length === 0 ? (
               <p className="text-sm text-slate-500 dark:text-slate-400">No customers created yet.</p>
             ) : (
               <div className="space-y-3">
-                {customers.map((customer, index) => (
+                {filteredCustomers.map((customer, index) => (
                   <div key={customer.id ?? `${customer.customer_code}-${index}`} className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/50">
                     <div className="flex items-center justify-between gap-3">
                       <p className="font-semibold text-slate-900 dark:text-white">{customer.customer_name}</p>
@@ -312,6 +362,10 @@ export default function CustomersPage() {
                       </span>
                     </div>
                     <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{customer.contact_name || "No contact name"}</p>
+                    <div className="mt-3 flex gap-2">
+                      <button type="button" onClick={() => editCustomer(customer)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-white dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700">Edit</button>
+                      <button type="button" onClick={() => deleteCustomer(customer)} className="rounded-lg border border-rose-300 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50 dark:border-rose-900 dark:text-rose-300 dark:hover:bg-rose-950/40">Delete</button>
+                    </div>
                   </div>
                 ))}
               </div>
