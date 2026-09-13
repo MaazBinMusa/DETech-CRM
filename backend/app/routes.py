@@ -179,7 +179,7 @@ def create_quotation(
         if not response_data(customer):
             raise HTTPException(status_code=422, detail="Please select an existing customer.")
 
-        body = payload.model_dump()
+        body = payload.model_dump(mode="json")
         body["created_by"] = getattr(user, "id", None)
         result = client.table("quotations").insert(body).execute()
         rows = response_data(result) or []

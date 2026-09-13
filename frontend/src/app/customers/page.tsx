@@ -9,6 +9,7 @@ type CustomerRow = {
   customer_name: string;
   contact_name: string;
   industry: string;
+  sector: "public" | "private" | "defense" | "others";
   customer_code: string;
   email: string;
   phone: string;
@@ -19,6 +20,7 @@ const emptyForm = {
   customerName: "",
   contactName: "",
   industry: "",
+  sector: "",
   industryCode: "",
   customerIndex: "",
   email: "",
@@ -76,10 +78,23 @@ export default function CustomersPage() {
       return;
     }
 
+    if (!form.sector) {
+      setError("Please select the customer's sector.");
+      setSubmitting(false);
+      return;
+    }
+
+    if (form.phone.trim() && !/^\+?[0-9()\-\s]{7,25}$/.test(form.phone.trim())) {
+      setError("Phone must contain 7-25 digits and may include +, spaces, parentheses, or hyphens.");
+      setSubmitting(false);
+      return;
+    }
+
     const payload = {
       customer_name: form.customerName.trim(),
       contact_name: form.contactName.trim(),
       industry: form.industry.trim(),
+      sector: form.sector,
       industry_code: form.industryCode.trim().toUpperCase(),
       customer_code: form.customerIndex.trim(),
       email: form.email.trim(),
@@ -144,6 +159,7 @@ export default function CustomersPage() {
                 <input
                   value={form.customerName}
                   onChange={(e) => setForm({ ...form, customerName: e.target.value })}
+                  maxLength={200}
                   className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   required
                 />
@@ -156,6 +172,7 @@ export default function CustomersPage() {
                 <input
                   value={form.contactName}
                   onChange={(e) => setForm({ ...form, contactName: e.target.value })}
+                  maxLength={200}
                   className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
               </div>
@@ -167,8 +184,27 @@ export default function CustomersPage() {
                 <input
                   value={form.industry}
                   onChange={(e) => setForm({ ...form, industry: e.target.value })}
+                  maxLength={100}
                   className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-200">
+                  Sector
+                </label>
+                <select
+                  value={form.sector}
+                  onChange={(e) => setForm({ ...form, sector: e.target.value })}
+                  required
+                  className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                >
+                  <option value="">Select sector</option>
+                  <option value="public">Public</option>
+                  <option value="private">Private</option>
+                  <option value="defense">Defense</option>
+                  <option value="others">Others</option>
+                </select>
               </div>
 
               <div>
@@ -218,6 +254,9 @@ export default function CustomersPage() {
                 <input
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                  inputMode="tel"
+                  pattern="^\\+?[0-9()\\-\\s]{7,25}$"
+                  title="Use 7-25 digits; +, spaces, parentheses, and hyphens are allowed."
                   className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
               </div>
@@ -230,6 +269,7 @@ export default function CustomersPage() {
                   value={form.notes}
                   onChange={(e) => setForm({ ...form, notes: e.target.value })}
                   rows={4}
+                  maxLength={2000}
                   className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
               </div>

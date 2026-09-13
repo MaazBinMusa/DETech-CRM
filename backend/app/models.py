@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-from typing import Optional
+from datetime import date
+from typing import Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class AuthCredentials(BaseModel):
@@ -16,23 +17,30 @@ class CustomerCodeCreate(BaseModel):
 
 
 class CustomerCreate(BaseModel):
-    customer_name: str
-    contact_name: Optional[str] = None
-    industry: Optional[str] = None
+    customer_name: str = Field(min_length=1, max_length=200)
+    contact_name: Optional[str] = Field(default=None, max_length=200)
+    industry: Optional[str] = Field(default=None, max_length=100)
+    sector: Literal["public", "private", "defense", "others"]
     industry_code: str = Field(min_length=2, max_length=2)
     customer_code: str = Field(min_length=4, max_length=4)
-    email: Optional[str] = None
-    phone: Optional[str] = None
-    notes: Optional[str] = None
+    email: Optional[str] = Field(default=None, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    phone: Optional[str] = Field(default=None, pattern=r"^\+?[0-9()\-\s]{7,25}$")
+    notes: Optional[str] = Field(default=None, max_length=2000)
 
 
 class QuotationCreate(BaseModel):
-    customer_name: str
-    rfq_description: str
-    rfq_date: str
-    due_date: Optional[str] = None
-    status: str
-    po_status: Optional[str] = None
-    po_amount: Optional[float] = None
-    bid_security: Optional[float] = None
-    remarks: Optional[str] = None
+    customer_name: str = Field(min_length=1, max_length=200)
+    rfq_description: str = Field(min_length=1, max_length=2000)
+    rfq_date: date
+    due_date: Optional[date] = None
+    status: Literal["Quotation Submitted", "Submitted", "In progress", "No availability, not Quoted", "Won", "Lost"]
+    po_status: Optional[str] = Field(default=None, max_length=100)
+    po_amount: Optional[float] = Field(default=None, ge=0)
+    bid_security: Optional[float] = Field(default=None, ge=0)
+    remarks: Optional[str] = Field(default=None, max_length=2000)
+
+    @model_validator(mode="after")
+    def validate_dates(self) -> "QuotationCreate":
+        if self.due_date and self.due_date < self.rfq_date:
+            raise ValueError("Due date cannot be earlier than the RFQ date.")
+        return self

@@ -75,6 +75,30 @@ export default function QuotationsPage() {
     setError("");
     setMessage("");
 
+    if (!form.customerName || !form.rfqDescription.trim() || !form.rfqDate) {
+      setError("Customer, RFQ description, and RFQ date are required.");
+      setSubmitting(false);
+      return;
+    }
+
+    if (form.dueDate && form.dueDate < form.rfqDate) {
+      setError("Due date cannot be earlier than the RFQ date.");
+      setSubmitting(false);
+      return;
+    }
+
+    if (form.poAmount && Number(form.poAmount) < 0) {
+      setError("P.O. amount cannot be negative.");
+      setSubmitting(false);
+      return;
+    }
+
+    if (form.bidSecurity && Number(form.bidSecurity) < 0) {
+      setError("Bid security cannot be negative.");
+      setSubmitting(false);
+      return;
+    }
+
     const payload = {
       customer_name: form.customerName,
       rfq_description: form.rfqDescription.trim(),
@@ -140,7 +164,7 @@ export default function QuotationsPage() {
 
               <div className="md:col-span-2">
                 <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-200">RFQ description</label>
-                <textarea value={form.rfqDescription} onChange={(e) => setForm({ ...form, rfqDescription: e.target.value })} rows={3} required className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+                <textarea value={form.rfqDescription} onChange={(e) => setForm({ ...form, rfqDescription: e.target.value })} rows={3} maxLength={2000} required className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
               </div>
 
               <div>
@@ -150,7 +174,7 @@ export default function QuotationsPage() {
 
               <div>
                 <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-200">Due date</label>
-                <input type="date" value={form.dueDate} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+                <input type="date" min={form.rfqDate || undefined} value={form.dueDate} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
               </div>
 
               <div>
@@ -162,7 +186,7 @@ export default function QuotationsPage() {
 
               <div>
                 <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-200">P.O. status</label>
-                <input value={form.poStatus} onChange={(e) => setForm({ ...form, poStatus: e.target.value })} placeholder="e.g. Order Received" className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+                <input value={form.poStatus} onChange={(e) => setForm({ ...form, poStatus: e.target.value })} maxLength={100} placeholder="e.g. Order Received" className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
               </div>
 
               <div>
@@ -177,7 +201,7 @@ export default function QuotationsPage() {
 
               <div className="md:col-span-2">
                 <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-200">Remarks</label>
-                <textarea value={form.remarks} onChange={(e) => setForm({ ...form, remarks: e.target.value })} rows={3} className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+                <textarea value={form.remarks} onChange={(e) => setForm({ ...form, remarks: e.target.value })} rows={3} maxLength={2000} className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
               </div>
             </div>
 
