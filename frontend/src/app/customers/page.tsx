@@ -4,11 +4,6 @@ import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { apiRequest, getSession } from "@/lib/api";
 
-type CustomerCodeRow = {
-  id: string;
-  combined: string;
-};
-
 type CustomerRow = {
   id: string;
   customer_name: string;
@@ -24,7 +19,8 @@ const emptyForm = {
   customerName: "",
   contactName: "",
   industry: "",
-  customerCode: "",
+  industryCode: "",
+  customerIndex: "",
   email: "",
   phone: "",
   notes: "",
@@ -33,7 +29,6 @@ const emptyForm = {
 export default function CustomersPage() {
   const router = useRouter();
   const [loadingSession, setLoadingSession] = useState(true);
-  const [codes, setCodes] = useState<CustomerCodeRow[]>([]);
   const [customers, setCustomers] = useState<CustomerRow[]>([]);
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState("");
@@ -48,21 +43,11 @@ export default function CustomersPage() {
       }
 
       setLoadingSession(false);
-      await fetchCodes();
       await fetchCustomers();
     };
 
     load();
   }, [router]);
-
-  const fetchCodes = async () => {
-    try {
-      const data = await apiRequest<CustomerCodeRow[]>("/api/customer-codes", { authenticated: true });
-      setCodes(data);
-    } catch (codesError) {
-      setError(codesError instanceof Error ? codesError.message : "Unable to load customer codes.");
-    }
-  };
 
   const fetchCustomers = async () => {
     try {
@@ -79,8 +64,14 @@ export default function CustomersPage() {
     setError("");
     setMessage("");
 
-    if (!form.customerCode) {
-      setError("Please select a customer code.");
+    if (!/^[A-Za-z]{2}$/.test(form.industryCode.trim())) {
+      setError("Industry code must be exactly 2 letters.");
+      setSubmitting(false);
+      return;
+    }
+
+    if (!/^\d{4}$/.test(form.customerIndex.trim())) {
+      setError("Customer code must be exactly 4 digits.");
       setSubmitting(false);
       return;
     }
@@ -89,7 +80,8 @@ export default function CustomersPage() {
       customer_name: form.customerName.trim(),
       contact_name: form.contactName.trim(),
       industry: form.industry.trim(),
-      customer_code: form.customerCode,
+      industry_code: form.industryCode.trim().toUpperCase(),
+      customer_code: form.customerIndex.trim(),
       email: form.email.trim(),
       phone: form.phone.trim(),
       notes: form.notes.trim(),
@@ -179,29 +171,32 @@ export default function CustomersPage() {
                 />
               </div>
 
-              <div className="md:col-span-2">
+              <div>
                 <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-200">
-                  Customer code
+                  Industry code (2 letters)
                 </label>
-                {codes.length === 0 ? (
-                  <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-                    No customer codes are available yet. Create one first from the customer codes page.
-                  </div>
-                ) : (
-                  <select
-                    value={form.customerCode}
-                    onChange={(e) => setForm({ ...form, customerCode: e.target.value })}
-                    className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                    required
-                  >
-                    <option value="">Select a valid code</option>
-                    {codes.map((code, index) => (
-                      <option key={code.id ?? `${code.combined}-${index}`} value={code.combined}>
-                        {code.combined}
-                      </option>
-                    ))}
-                  </select>
-                )}
+                <input
+                  value={form.industryCode}
+                  onChange={(e) => setForm({ ...form, industryCode: e.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 2) })}
+                  maxLength={2}
+                  placeholder="AB"
+                  required
+                  className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-200">
+                  Customer code (4 digits)
+                </label>
+                <input
+                  value={form.customerIndex}
+                  onChange={(e) => setForm({ ...form, customerIndex: e.target.value.replace(/\D/g, "").slice(0, 4) })}
+                  maxLength={4}
+                  placeholder="0001"
+                  required
+                  className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                />
               </div>
 
               <div>

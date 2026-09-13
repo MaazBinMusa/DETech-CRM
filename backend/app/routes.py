@@ -123,15 +123,37 @@ def create_customer(
     user: Any = Depends(get_current_user),
     client: Any = Depends(get_database_client),
 ) -> Dict[str, Any]:
-    valid_code = client.table("customer_codes").select("combined").eq("combined", payload.customer_code).maybe_single().execute()
-    if not response_data(valid_code):
-        raise HTTPException(status_code=422, detail="Customer code is not valid.")
+    industry_code = payload.industry_code.strip().upper()
+    customer_index = payload.customer_code.strip()
+    if not re.fullmatch(r"[A-Z]{2}", industry_code):
+        raise HTTPException(status_code=422, detail="Industry code must be exactly 2 letters.")
+    if not re.fullmatch(r"\d{4}", customer_index):
+        raise HTTPException(status_code=422, detail="Customer code must be exactly 4 digits.")
 
-    body = payload.model_dump()
-    body["created_by"] = getattr(user, "id", None)
-    result = client.table("customers").insert(body).execute()
-    rows = response_data(result) or []
-    return rows[0] if rows else body
+    combined = industry_code + customer_index
+    code_created = False
+    try:
+        existing = client.table("customer_codes").select("combined").eq("combined", combined).maybe_single().execute()
+        if response_data(existing):
+            raise HTTPException(status_code=409, detail=f"Customer code {combined} already exists.")
+
+        code_result = client.table("customer_codes").insert(
+            {"industry_code": industry_code, "customer_code": customer_index, "combined": combined}
+        ).execute()
+        code_created = True
+
+        body = payload.model_dump(exclude={"industry_code"})
+        body["customer_code"] = combined
+        body["created_by"] = getattr(user, "id", None)
+        result = client.table("customers").insert(body).execute()
+        rows = response_data(result) or []
+        return rows[0] if rows else body
+    except HTTPException:
+        raise
+    except Exception as error:
+        if code_created:
+            client.table("customer_codes").delete().eq("combined", combined).execute()
+        raise HTTPException(status_code=502, detail=f"Unable to create customer and code in Supabase: {error}") from error
 
 
 @router.get("/quotations")

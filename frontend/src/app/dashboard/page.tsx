@@ -103,14 +103,6 @@ export default function DashboardPage() {
 
         <div className="mt-8 grid gap-4 md:grid-cols-3">
           <a
-            href="/customer-codes"
-            className="rounded-xl bg-sky-600 p-5 text-white transition hover:bg-sky-700"
-          >
-            <p className="text-sm uppercase tracking-[0.2em] text-sky-100">Manage</p>
-            <h2 className="mt-2 text-2xl font-bold">Customer codes</h2>
-          </a>
-
-          <a
             href="/customers"
             className="rounded-xl bg-slate-900 p-5 text-white transition hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700"
           >

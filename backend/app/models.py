@@ -19,7 +19,8 @@ class CustomerCreate(BaseModel):
     customer_name: str
     contact_name: Optional[str] = None
     industry: Optional[str] = None
-    customer_code: str
+    industry_code: str = Field(min_length=2, max_length=2)
+    customer_code: str = Field(min_length=4, max_length=4)
     email: Optional[str] = None
     phone: Optional[str] = None
     notes: Optional[str] = None
