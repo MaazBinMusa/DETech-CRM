@@ -60,13 +60,15 @@ export default function QuotationRegisterPage() {
   const visible = useMemo(() => {
     return quotations
       .filter((item) => chips.length === 0 || chips.every((chip) => {
-        if (chip.field === "customer_name") return item.customer_name.toLowerCase().includes(chip.value.toLowerCase());
-        if (chip.field === "rfq_description") return item.rfq_description.toLowerCase().includes(chip.value.toLowerCase());
-        if (chip.field === "status") return item.status.toLowerCase().includes(chip.value.toLowerCase());
-        if (chip.field === "po_status") return item.po_status?.toLowerCase().includes(chip.value.toLowerCase()) || false;
-        if (chip.field === "remarks") return item.remarks?.toLowerCase().includes(chip.value.toLowerCase()) || false;
-        if (chip.field === "rfq_date") return item.rfq_date.includes(chip.value);
-        if (chip.field === "due_date") return item.due_date?.includes(chip.value) || false;
+        const query = chip.value.trim().toLowerCase();
+        if (!query) return true;
+        if (chip.field === "customer_name") return (item.customer_name || "").toLowerCase().includes(query);
+        if (chip.field === "rfq_description") return (item.rfq_description || "").toLowerCase().includes(query);
+        if (chip.field === "status") return (item.status || "").toLowerCase().includes(query);
+        if (chip.field === "po_status") return (item.po_status || "").toLowerCase().includes(query);
+        if (chip.field === "remarks") return (item.remarks || "").toLowerCase().includes(query);
+        if (chip.field === "rfq_date") return (item.rfq_date || "").toLowerCase().includes(query);
+        if (chip.field === "due_date") return (item.due_date || "").toLowerCase().includes(query);
         return false;
       }))
       .sort((a, b) => {

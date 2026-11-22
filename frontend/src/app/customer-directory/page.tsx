@@ -57,9 +57,9 @@ export default function CustomerDirectoryPage() {
     return customers
       .filter((item) => {
         return chips.every((chip) => {
-          const customerValue = item[chip.field] as unknown as string;
-          const filterValue = chip.value.toLowerCase();
-          return customerValue.toLowerCase().includes(filterValue);
+          const customerValue = (item[chip.field] as unknown as string | null)?.toLowerCase() || "";
+          const filterValue = chip.value.trim().toLowerCase();
+          return !filterValue || customerValue.includes(filterValue);
         });
       })
       .sort((a, b) => {
