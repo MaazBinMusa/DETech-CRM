@@ -247,3 +247,29 @@ def create_quotation(
         raise
     except Exception as error:
         raise HTTPException(status_code=502, detail=f"Unable to create quotation in Supabase: {error}") from error
+
+
+@router.put("/quotations/{quotation_id}")
+def update_quotation(
+    quotation_id: str,
+    payload: QuotationCreate,
+    _: Any = Depends(get_current_user),
+    client: Any = Depends(get_database_client),
+) -> Dict[str, Any]:
+    try:
+        customer = client.table("customers").select("customer_name").eq("customer_name", payload.customer_name).maybe_single().execute()
+        if not response_data(customer):
+            raise HTTPException(status_code=422, detail="Please select an existing customer.")
+
+        current = client.table("quotations").select("id").eq("id", quotation_id).maybe_single().execute()
+        if not response_data(current):
+            raise HTTPException(status_code=404, detail="Quotation not found.")
+
+        body = payload.model_dump(mode="json")
+        result = client.table("quotations").update(body).eq("id", quotation_id).execute()
+        rows = response_data(result) or []
+        return rows[0] if rows else body
+    except HTTPException:
+        raise
+    except Exception as error:
+        raise HTTPException(status_code=502, detail=f"Unable to update quotation in Supabase: {error}") from error

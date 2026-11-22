@@ -268,7 +268,7 @@ export default function CustomersPage() {
                   value={form.sector}
                   onChange={(e) => setForm({ ...form, sector: e.target.value })}
                   required
-                  className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="select-chevron w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 >
                   <option value="">Select sector</option>
                   <option value="public">Public</option>
@@ -363,7 +363,7 @@ export default function CustomersPage() {
               disabled={submitting}
               className="mt-6 w-full rounded-xl bg-sky-600 px-4 py-3 font-semibold text-white transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {submitting ? "Saving..." : "Add customer"}
+              {submitting ? "Saving..." : editingCustomerId ? "Save edit" : "Add customer"}
             </button>
           </form>
 

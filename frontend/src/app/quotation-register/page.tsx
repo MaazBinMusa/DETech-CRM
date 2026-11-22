@@ -162,7 +162,7 @@ export default function QuotationRegisterPage() {
         <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
           <div className="border-b border-slate-200 p-4">
             <div className="flex flex-col gap-3 lg:flex-row">
-              <select value={filterField} onChange={(event) => setFilterField(event.target.value as QuotationFilterChip["field"])} className="h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold outline-none focus:border-emerald-500">
+              <select value={filterField} onChange={(event) => setFilterField(event.target.value as QuotationFilterChip["field"])} className="select-chevron h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold outline-none focus:border-emerald-500">
                 <option value="customer_name">Customer</option>
                 <option value="rfq_description">RFQ description</option>
                 <option value="status">Status</option>
@@ -175,10 +175,10 @@ export default function QuotationRegisterPage() {
                 <input value={filterValue} onChange={(event) => setFilterValue(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addFilterChip(); } }} placeholder="Enter a value, then add it as a filter" className="h-11 min-w-0 flex-1 rounded-lg border border-slate-300 bg-slate-50 px-3 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100" />
                 <button type="button" onClick={addFilterChip} className="h-11 rounded-lg bg-emerald-700 px-4 text-sm font-bold text-white hover:bg-emerald-800">Add filter</button>
               </div>
-              <select value={customer} onChange={(event) => setCustomer(event.target.value)} className="h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-emerald-500">
+              <select value={customer} onChange={(event) => setCustomer(event.target.value)} className="select-chevron h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-emerald-500">
                 <option value="all">All customers</option>{customers.map((name) => <option key={name}>{name}</option>)}
               </select>
-              <select value={status} onChange={(event) => setStatus(event.target.value)} className="h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-emerald-500">
+              <select value={status} onChange={(event) => setStatus(event.target.value)} className="select-chevron h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-emerald-500">
                 <option value="all">All statuses</option>{statuses.map((name) => <option key={name}>{name}</option>)}
               </select>
             </div>
@@ -201,6 +201,7 @@ export default function QuotationRegisterPage() {
                   <th className="border-b border-r border-slate-200 px-4 py-3">P.O. Status</th>
                   <th className="border-b border-r border-slate-200 px-4 py-3 text-right"><button onClick={() => setSort("po_amount")} className="font-bold">P.O. Amount {sortKey === "po_amount" ? (sortAsc ? "↑" : "↓") : ""}</button></th>
                   <th className="border-b border-slate-200 px-4 py-3 text-right">Bid Security</th>
+                  <th className="border-b border-slate-200 px-4 py-3 text-right">Edit</th>
                 </tr>
               </thead>
               <tbody>
@@ -214,6 +215,7 @@ export default function QuotationRegisterPage() {
                     <td className="border-r border-slate-100 px-4 py-3.5 text-slate-600">{quotation.po_status || "—"}</td>
                     <td className="border-r border-slate-100 px-4 py-3.5 text-right font-semibold text-slate-800">{quotation.po_amount ? money.format(quotation.po_amount) : "—"}</td>
                     <td className="px-4 py-3.5 text-right text-slate-600">{quotation.bid_security ? money.format(quotation.bid_security) : "—"}</td>
+                    <td className="px-4 py-3.5 text-right"><a href={`/quotations?edit=${encodeURIComponent(quotation.id || "")}`} aria-label={`Edit quotation for ${quotation.customer_name}`} className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 text-slate-500 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700">✎</a></td>
                   </tr>
                 ))}
               </tbody>

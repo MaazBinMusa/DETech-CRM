@@ -44,6 +44,7 @@ export default function QuotationsPage() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [editingQuotationId, setEditingQuotationId] = useState<string | null>(null);
 
   useEffect(() => {
     const load = async () => {
@@ -59,6 +60,28 @@ export default function QuotationsPage() {
         ]);
         setCustomers(customerData);
         setQuotations(quotationData);
+
+        const id = new URLSearchParams(window.location.search).get("edit");
+        setEditingQuotationId(id);
+
+        if (id) {
+          const quotationToEdit = quotationData.find((quotation) => quotation.id === id);
+          if (quotationToEdit) {
+            setForm({
+              customerName: quotationToEdit.customer_name,
+              rfqDescription: quotationToEdit.rfq_description,
+              rfqDate: quotationToEdit.rfq_date,
+              dueDate: quotationToEdit.due_date || "",
+              status: quotationToEdit.status,
+              poStatus: quotationToEdit.po_status || "",
+              poAmount: quotationToEdit.po_amount?.toString() || "",
+              bidSecurity: quotationToEdit.bid_security?.toString() || "",
+              remarks: quotationToEdit.remarks || "",
+            });
+          } else {
+            setError("Quotation not found.");
+          }
+        }
       } catch (loadError) {
         setError(loadError instanceof Error ? loadError.message : "Unable to load quotations.");
       } finally {
@@ -112,14 +135,28 @@ export default function QuotationsPage() {
     };
 
     try {
-      const quotation = await apiRequest<Quotation>("/api/quotations", {
-        method: "POST",
-        authenticated: true,
-        body: JSON.stringify(payload),
+      const quotation = editingQuotationId
+        ? await apiRequest<Quotation>(`/api/quotations/${editingQuotationId}`, {
+            method: "PUT",
+            authenticated: true,
+            body: JSON.stringify(payload),
+          })
+        : await apiRequest<Quotation>("/api/quotations", {
+            method: "POST",
+            authenticated: true,
+            body: JSON.stringify(payload),
+          });
+
+      setQuotations((current) => {
+        if (editingQuotationId) {
+          return current.map((q) => (q.id === editingQuotationId ? quotation : q));
+        }
+        return [quotation, ...current];
       });
-      setQuotations((current) => [quotation, ...current]);
       setForm(emptyForm);
       setMessage("Quotation saved successfully.");
+      setEditingQuotationId(null);
+      router.push("/quotations");
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : "Unable to save quotation.");
     } finally {
@@ -152,11 +189,14 @@ export default function QuotationsPage() {
 
         <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
           <form onSubmit={handleSubmit} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-lg dark:border-slate-800 dark:bg-slate-900">
-            <h2 className="mb-5 text-xl font-bold text-slate-900 dark:text-white">Add quotation</h2>
+            <div className="mb-5 flex items-center justify-between gap-3">
+              <h2 className="text-xl font-bold text-slate-900 dark:text-white">{editingQuotationId ? "Edit quotation" : "Add quotation"}</h2>
+              {editingQuotationId ? <button type="button" onClick={() => { setEditingQuotationId(null); setForm(emptyForm); router.push("/quotations"); }} className="text-sm font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white">Cancel edit</button> : null}
+            </div>
             <div className="grid gap-5 md:grid-cols-2">
               <div className="md:col-span-2">
                 <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-200">Customer</label>
-                <select value={form.customerName} onChange={(e) => setForm({ ...form, customerName: e.target.value })} required disabled={customers.length === 0} className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-sky-500 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-white">
+                <select value={form.customerName} onChange={(e) => setForm({ ...form, customerName: e.target.value })} required disabled={customers.length === 0} className="select-chevron w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-sky-500 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-white">
                   <option value="">Select an existing customer</option>
                   {customers.map((customer, index) => <option key={customer.id ?? `${customer.customer_name}-${index}`} value={customer.customer_name}>{customer.customer_name}{customer.customer_code ? ` (${customer.customer_code})` : ""}</option>)}
                 </select>
@@ -179,7 +219,7 @@ export default function QuotationsPage() {
 
               <div>
                 <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-200">Status</label>
-                <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white">
+                <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className="select-chevron w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white">
                   <option>Quotation Submitted</option><option>Submitted</option><option>In progress</option><option>No availability, not Quoted</option><option>Won</option><option>Lost</option>
                 </select>
               </div>
@@ -207,7 +247,7 @@ export default function QuotationsPage() {
 
             {error ? <p className="mt-5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">{error}</p> : null}
             {message ? <p className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">{message}</p> : null}
-            <button type="submit" disabled={submitting || customers.length === 0} className="mt-6 w-full rounded-xl bg-sky-600 px-4 py-3 font-semibold text-white transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-60">{submitting ? "Saving..." : "Save quotation"}</button>
+            <button type="submit" disabled={submitting || customers.length === 0} className="mt-6 w-full rounded-xl bg-sky-600 px-4 py-3 font-semibold text-white transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-60">{submitting ? "Saving..." : editingQuotationId ? "Save edit" : "Save quotation"}</button>
           </form>
 
           <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-lg dark:border-slate-800 dark:bg-slate-900">

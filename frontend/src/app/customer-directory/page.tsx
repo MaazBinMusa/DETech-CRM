@@ -146,7 +146,7 @@ export default function CustomerDirectoryPage() {
         <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
           <div className="border-b border-slate-200 p-4">
             <div className="flex flex-col gap-3 lg:flex-row">
-              <select value={filterField} onChange={(event) => setFilterField(event.target.value as FilterChip["field"])} className="h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold outline-none focus:border-sky-500">
+              <select value={filterField} onChange={(event) => setFilterField(event.target.value as FilterChip["field"])} className="select-chevron h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold outline-none focus:border-sky-500">
                 <option value="customer_name">Customer name</option>
                 <option value="contact_name">Contact name</option>
                 <option value="customer_code">Customer code</option>
@@ -159,10 +159,10 @@ export default function CustomerDirectoryPage() {
                 <input value={filterValue} onChange={(event) => setFilterValue(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addFilterChip(); } }} placeholder="Enter a value, then add it as a filter" className="h-11 min-w-0 flex-1 rounded-lg border border-slate-300 bg-slate-50 px-3 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100" />
                 <button type="button" onClick={addFilterChip} className="h-11 rounded-lg bg-sky-700 px-4 text-sm font-bold text-white hover:bg-sky-800">Add filter</button>
               </div>
-              <select value={sector} onChange={(event) => setSector(event.target.value)} className="h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-sky-500">
+              <select value={sector} onChange={(event) => setSector(event.target.value)} className="select-chevron h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-sky-500">
                 <option value="all">All sectors</option><option value="public">Public</option><option value="private">Private</option><option value="defense">Defense</option><option value="others">Others</option>
               </select>
-              <select value={industry} onChange={(event) => setIndustry(event.target.value)} className="h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-sky-500">
+              <select value={industry} onChange={(event) => setIndustry(event.target.value)} className="select-chevron h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-sky-500">
                 <option value="all">All industries</option>{industries.map((name) => <option key={name}>{name}</option>)}
               </select>
             </div>

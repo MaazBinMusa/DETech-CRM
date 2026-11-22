@@ -129,13 +129,13 @@ export default function QuotationHubPage() {
 
         <section className="flex flex-col gap-3 border-y border-slate-300/70 py-4 dark:border-slate-700/70 sm:flex-row">
           <label className="flex-1 text-xs font-bold uppercase tracking-[0.15em] text-slate-500 dark:text-slate-400">Customer
-            <select value={selectedCustomer} onChange={(event) => setSelectedCustomer(event.target.value)} className="mt-2 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal normal-case tracking-normal text-slate-900 outline-none focus:border-emerald-600 dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+            <select value={selectedCustomer} onChange={(event) => setSelectedCustomer(event.target.value)} className="select-chevron mt-2 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal normal-case tracking-normal text-slate-900 outline-none focus:border-emerald-600 dark:border-slate-700 dark:bg-slate-900 dark:text-white">
               <option value="all">All customers</option>
               {customers.map((customer, index) => <option key={customer.id ?? `${customer.customer_name}-${index}`} value={customer.customer_name}>{customer.customer_name}{customer.customer_code ? ` / ${customer.customer_code}` : ""}</option>)}
             </select>
           </label>
           <label className="flex-1 text-xs font-bold uppercase tracking-[0.15em] text-slate-500 dark:text-slate-400">Status
-            <select value={selectedStatus} onChange={(event) => setSelectedStatus(event.target.value)} className="mt-2 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal normal-case tracking-normal text-slate-900 outline-none focus:border-emerald-600 dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+            <select value={selectedStatus} onChange={(event) => setSelectedStatus(event.target.value)} className="select-chevron mt-2 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal normal-case tracking-normal text-slate-900 outline-none focus:border-emerald-600 dark:border-slate-700 dark:bg-slate-900 dark:text-white">
               <option value="all">All statuses</option>
               {statusGroups.map((status) => <option key={status}>{status}</option>)}
             </select>
