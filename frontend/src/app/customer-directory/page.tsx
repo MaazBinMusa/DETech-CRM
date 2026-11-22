@@ -30,8 +30,6 @@ export default function CustomerDirectoryPage() {
   const [customers, setCustomers] = useState<CustomerRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [sector, setSector] = useState("all");
-  const [industry, setIndustry] = useState("all");
   const [sortKey, setSortKey] = useState<"customer_name" | "customer_code" | "sector">("customer_name");
   const [sortAsc, setSortAsc] = useState(true);
   const [chips, setChips] = useState<FilterChip[]>([]);
@@ -55,8 +53,6 @@ export default function CustomerDirectoryPage() {
     load();
   }, [router]);
 
-  const industries = useMemo(() => [...new Set(customers.map((item) => item.industry).filter(Boolean))].sort(), [customers]);
-
   const visibleCustomers = useMemo(() => {
     return customers
       .filter((item) => {
@@ -66,14 +62,12 @@ export default function CustomerDirectoryPage() {
           return customerValue.toLowerCase().includes(filterValue);
         });
       })
-      .filter((item) => sector === "all" || item.sector === sector)
-      .filter((item) => industry === "all" || item.industry === industry)
       .sort((a, b) => {
         const av = (a[sortKey] || "").toLowerCase();
         const bv = (b[sortKey] || "").toLowerCase();
         return (av > bv ? 1 : av < bv ? -1 : 0) * (sortAsc ? 1 : -1);
       });
-  }, [customers, chips, sector, industry, sortKey, sortAsc]);
+  }, [customers, chips, sortKey, sortAsc]);
 
   const setSort = (key: "customer_name" | "customer_code" | "sector") => {
     if (sortKey === key) setSortAsc((value) => !value);
@@ -106,8 +100,6 @@ export default function CustomerDirectoryPage() {
 
   const clearFilters = () => {
     setChips([]);
-    setSector("all");
-    setIndustry("all");
   };
 
   if (loading) return <main className="flex min-h-screen items-center justify-center bg-[#f4f6f8] text-slate-600">Loading customer directory...</main>;
@@ -159,15 +151,9 @@ export default function CustomerDirectoryPage() {
                 <input value={filterValue} onChange={(event) => setFilterValue(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addFilterChip(); } }} placeholder="Enter a value, then add it as a filter" className="h-11 min-w-0 flex-1 rounded-lg border border-slate-300 bg-slate-50 px-3 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100" />
                 <button type="button" onClick={addFilterChip} className="h-11 rounded-lg bg-sky-700 px-4 text-sm font-bold text-white hover:bg-sky-800">Add filter</button>
               </div>
-              <select value={sector} onChange={(event) => setSector(event.target.value)} className="select-chevron h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-sky-500">
-                <option value="all">All sectors</option><option value="public">Public</option><option value="private">Private</option><option value="defense">Defense</option><option value="others">Others</option>
-              </select>
-              <select value={industry} onChange={(event) => setIndustry(event.target.value)} className="select-chevron h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-sky-500">
-                <option value="all">All industries</option>{industries.map((name) => <option key={name}>{name}</option>)}
-              </select>
             </div>
             {chips.length > 0 ? <div className="mt-3 flex flex-wrap gap-2">{chips.map((chip) => <span key={chip.id} className="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-bold text-sky-800">{chip.label}<button type="button" onClick={() => removeFilterChip(chip.id)} aria-label={`Remove ${chip.label}`} className="text-sky-500 hover:text-sky-900">×</button></span>)}</div> : null}
-            {chips.length > 0 || sector !== "all" || industry !== "all" ? <button type="button" onClick={clearFilters} className="mt-3 text-sm font-bold text-sky-700 hover:text-sky-900">Clear all filters</button> : null}
+            {chips.length > 0 ? <button type="button" onClick={clearFilters} className="mt-3 text-sm font-bold text-sky-700 hover:text-sky-900">Clear all filters</button> : null}
           </div>
 
           <div className="overflow-x-auto">
