@@ -17,6 +17,8 @@ type Quotation = {
   remarks?: string | null;
 };
 
+type QuotationFilterChip = { id: string; field: "customer_name" | "rfq_description" | "status" | "po_status" | "remarks" | "rfq_date" | "due_date"; label: string; value: string };
+
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 
 function statusStyle(status: string) {
@@ -32,11 +34,13 @@ export default function QuotationRegisterPage() {
   const [quotations, setQuotations] = useState<Quotation[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [search, setSearch] = useState("");
   const [customer, setCustomer] = useState("all");
   const [status, setStatus] = useState("all");
   const [sortKey, setSortKey] = useState<"rfq_date" | "due_date" | "customer_name" | "po_amount">("rfq_date");
   const [sortAsc, setSortAsc] = useState(false);
+  const [chips, setChips] = useState<QuotationFilterChip[]>([]);
+  const [filterField, setFilterField] = useState<QuotationFilterChip["field"]>("customer_name");
+  const [filterValue, setFilterValue] = useState("");
 
   useEffect(() => {
     const load = async () => {
@@ -59,9 +63,17 @@ export default function QuotationRegisterPage() {
   const statuses = useMemo(() => [...new Set(quotations.map((item) => item.status).filter(Boolean))].sort(), [quotations]);
 
   const visible = useMemo(() => {
-    const query = search.trim().toLowerCase();
     return quotations
-      .filter((item) => !query || [item.customer_name, item.rfq_description, item.status, item.po_status, item.remarks].some((value) => value?.toLowerCase().includes(query)))
+      .filter((item) => chips.length === 0 || chips.every((chip) => {
+        if (chip.field === "customer_name") return item.customer_name.toLowerCase().includes(chip.value.toLowerCase());
+        if (chip.field === "rfq_description") return item.rfq_description.toLowerCase().includes(chip.value.toLowerCase());
+        if (chip.field === "status") return item.status.toLowerCase().includes(chip.value.toLowerCase());
+        if (chip.field === "po_status") return item.po_status?.toLowerCase().includes(chip.value.toLowerCase()) || false;
+        if (chip.field === "remarks") return item.remarks?.toLowerCase().includes(chip.value.toLowerCase()) || false;
+        if (chip.field === "rfq_date") return item.rfq_date.includes(chip.value);
+        if (chip.field === "due_date") return item.due_date?.includes(chip.value) || false;
+        return false;
+      }))
       .filter((item) => customer === "all" || item.customer_name === customer)
       .filter((item) => status === "all" || item.status === status)
       .sort((a, b) => {
@@ -77,7 +89,7 @@ export default function QuotationRegisterPage() {
         const result = av > bv ? 1 : av < bv ? -1 : 0;
         return result * (sortAsc ? 1 : -1);
       });
-  }, [quotations, search, customer, status, sortKey, sortAsc]);
+  }, [quotations, chips, customer, status, sortKey, sortAsc]);
 
   const setSort = (key: "rfq_date" | "due_date" | "customer_name" | "po_amount") => {
     if (sortKey === key) setSortAsc((value) => !value);
@@ -85,6 +97,30 @@ export default function QuotationRegisterPage() {
       setSortKey(key);
       setSortAsc(true);
     }
+  };
+
+  const addFilterChip = () => {
+    const value = filterValue.trim();
+    if (!value) return;
+    const labels: Record<QuotationFilterChip["field"], string> = {
+      customer_name: "Customer",
+      rfq_description: "RFQ",
+      status: "Status",
+      po_status: "P.O. status",
+      remarks: "Remarks",
+      rfq_date: "RFQ date",
+      due_date: "Due date",
+    };
+    setChips((current) => [...current, { id: `${filterField}-${value}-${Date.now()}`, field: filterField, label: `${labels[filterField]}: ${value}`, value }]);
+    setFilterValue("");
+  };
+
+  const removeFilterChip = (id: string) => setChips((current) => current.filter((chip) => chip.id !== id));
+
+  const clearFilters = () => {
+    setChips([]);
+    setCustomer("all");
+    setStatus("all");
   };
 
   const wonValue = quotations.filter((item) => item.status === "Won").reduce((sum, item) => sum + (item.po_amount || 0), 0);
@@ -124,23 +160,33 @@ export default function QuotationRegisterPage() {
         </section>
 
         <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-          <div className="grid gap-3 border-b border-slate-200 p-4 md:grid-cols-[minmax(260px,1fr)_200px_200px]">
-            <label className="relative">
-              <span className="sr-only">Search quotations</span>
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">⌕</span>
-              <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search customer, RFQ, remarks..." className="h-11 w-full rounded-lg border border-slate-300 bg-slate-50 pl-9 pr-3 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100" />
-            </label>
-            <select value={customer} onChange={(event) => setCustomer(event.target.value)} className="h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-emerald-500">
-              <option value="all">All customers</option>{customers.map((name) => <option key={name}>{name}</option>)}
-            </select>
-            <select value={status} onChange={(event) => setStatus(event.target.value)} className="h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-emerald-500">
-              <option value="all">All statuses</option>{statuses.map((name) => <option key={name}>{name}</option>)}
-            </select>
+          <div className="border-b border-slate-200 p-4">
+            <div className="flex flex-col gap-3 lg:flex-row">
+              <select value={filterField} onChange={(event) => setFilterField(event.target.value as QuotationFilterChip["field"])} className="h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold outline-none focus:border-emerald-500">
+                <option value="customer_name">Customer</option>
+                <option value="rfq_description">RFQ description</option>
+                <option value="status">Status</option>
+                <option value="po_status">P.O. status</option>
+                <option value="remarks">Remarks</option>
+                <option value="rfq_date">RFQ date</option>
+                <option value="due_date">Due date</option>
+              </select>
+              <div className="flex min-w-0 flex-1 gap-2">
+                <input value={filterValue} onChange={(event) => setFilterValue(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addFilterChip(); } }} placeholder="Enter a value, then add it as a filter" className="h-11 min-w-0 flex-1 rounded-lg border border-slate-300 bg-slate-50 px-3 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100" />
+                <button type="button" onClick={addFilterChip} className="h-11 rounded-lg bg-emerald-700 px-4 text-sm font-bold text-white hover:bg-emerald-800">Add filter</button>
+              </div>
+              <select value={customer} onChange={(event) => setCustomer(event.target.value)} className="h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-emerald-500">
+                <option value="all">All customers</option>{customers.map((name) => <option key={name}>{name}</option>)}
+              </select>
+              <select value={status} onChange={(event) => setStatus(event.target.value)} className="h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-emerald-500">
+                <option value="all">All statuses</option>{statuses.map((name) => <option key={name}>{name}</option>)}
+              </select>
+            </div>
+            {chips.length > 0 ? <div className="mt-3 flex flex-wrap gap-2">{chips.map((chip) => <span key={chip.id} className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800">{chip.label}<button type="button" onClick={() => removeFilterChip(chip.id)} aria-label={`Remove ${chip.label}`} className="text-emerald-500 hover:text-emerald-900">×</button></span>)}</div> : null}
           </div>
-
           <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
             <p className="text-sm text-slate-500"><span className="font-bold text-slate-900">{visible.length}</span> of {quotations.length} quotations</p>
-            {(search || customer !== "all" || status !== "all") ? <button onClick={() => { setSearch(""); setCustomer("all"); setStatus("all"); }} className="text-sm font-semibold text-emerald-700 hover:text-emerald-900">Clear filters</button> : null}
+            {(chips.length > 0 || customer !== "all" || status !== "all") ? <button onClick={clearFilters} className="text-sm font-semibold text-emerald-700 hover:text-emerald-900">Clear filters</button> : null}
           </div>
 
           <div className="overflow-x-auto">

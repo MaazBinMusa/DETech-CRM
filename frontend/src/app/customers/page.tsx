@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { apiRequest, getSession } from "@/lib/api";
 
 type CustomerRow = {
@@ -30,6 +30,8 @@ const emptyForm = {
 
 export default function CustomersPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const editId = searchParams.get("edit");
   const [loadingSession, setLoadingSession] = useState(true);
   const [customers, setCustomers] = useState<CustomerRow[]>([]);
   const [form, setForm] = useState(emptyForm);
@@ -46,12 +48,36 @@ export default function CustomersPage() {
         return;
       }
 
-      setLoadingSession(false);
-      await fetchCustomers();
+      try {
+        const data = await apiRequest<CustomerRow[]>("/api/customers", { authenticated: true });
+        setCustomers(data);
+        setLoadingSession(false);
+
+        if (editId) {
+          const customer = data.find((item) => item.id === editId);
+          if (customer) {
+            setEditingCustomerId(customer.id);
+            setForm({
+              customerName: customer.customer_name,
+              contactName: customer.contact_name || "",
+              industry: customer.industry || "",
+              sector: customer.sector || "others",
+              industryCode: customer.customer_code.slice(0, 2),
+              customerIndex: customer.customer_code.slice(2),
+              email: customer.email || "",
+              phone: customer.phone || "",
+              notes: customer.notes || "",
+            });
+          }
+        }
+      } catch (customerError) {
+        setError(customerError instanceof Error ? customerError.message : "Unable to load customers.");
+        setLoadingSession(false);
+      }
     };
 
     load();
-  }, [router]);
+  }, [router, editId]);
 
   const fetchCustomers = async () => {
     try {
