@@ -121,14 +121,14 @@ export default function CustomersPage() {
 
     const payload = {
       customer_name: form.customerName.trim(),
-      contact_name: form.contactName.trim(),
-      industry: form.industry.trim(),
+      contact_name: form.contactName.trim() || null,
+      industry: form.industry.trim() || null,
       sector: form.sector,
       industry_code: form.industryCode.trim().toUpperCase(),
       customer_code: form.customerIndex.trim(),
-      email: form.email.trim(),
-      phone: form.phone.trim(),
-      notes: form.notes.trim(),
+      email: form.email.trim() || null,
+      phone: form.phone.trim() || null,
+      notes: form.notes.trim() || null,
     };
 
     try {

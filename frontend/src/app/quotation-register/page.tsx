@@ -34,8 +34,6 @@ export default function QuotationRegisterPage() {
   const [quotations, setQuotations] = useState<Quotation[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [customer, setCustomer] = useState("all");
-  const [status, setStatus] = useState("all");
   const [sortKey, setSortKey] = useState<"rfq_date" | "due_date" | "customer_name" | "po_amount">("rfq_date");
   const [sortAsc, setSortAsc] = useState(false);
   const [chips, setChips] = useState<QuotationFilterChip[]>([]);
@@ -59,9 +57,6 @@ export default function QuotationRegisterPage() {
     load();
   }, [router]);
 
-  const customers = useMemo(() => [...new Set(quotations.map((item) => item.customer_name))].sort(), [quotations]);
-  const statuses = useMemo(() => [...new Set(quotations.map((item) => item.status).filter(Boolean))].sort(), [quotations]);
-
   const visible = useMemo(() => {
     return quotations
       .filter((item) => chips.length === 0 || chips.every((chip) => {
@@ -74,8 +69,6 @@ export default function QuotationRegisterPage() {
         if (chip.field === "due_date") return item.due_date?.includes(chip.value) || false;
         return false;
       }))
-      .filter((item) => customer === "all" || item.customer_name === customer)
-      .filter((item) => status === "all" || item.status === status)
       .sort((a, b) => {
         let av: string | number = "";
         let bv: string | number = "";
@@ -89,7 +82,7 @@ export default function QuotationRegisterPage() {
         const result = av > bv ? 1 : av < bv ? -1 : 0;
         return result * (sortAsc ? 1 : -1);
       });
-  }, [quotations, chips, customer, status, sortKey, sortAsc]);
+  }, [quotations, chips, sortKey, sortAsc]);
 
   const setSort = (key: "rfq_date" | "due_date" | "customer_name" | "po_amount") => {
     if (sortKey === key) setSortAsc((value) => !value);
@@ -119,8 +112,6 @@ export default function QuotationRegisterPage() {
 
   const clearFilters = () => {
     setChips([]);
-    setCustomer("all");
-    setStatus("all");
   };
 
   const wonValue = quotations.filter((item) => item.status === "Won").reduce((sum, item) => sum + (item.po_amount || 0), 0);
@@ -175,18 +166,12 @@ export default function QuotationRegisterPage() {
                 <input value={filterValue} onChange={(event) => setFilterValue(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addFilterChip(); } }} placeholder="Enter a value, then add it as a filter" className="h-11 min-w-0 flex-1 rounded-lg border border-slate-300 bg-slate-50 px-3 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100" />
                 <button type="button" onClick={addFilterChip} className="h-11 rounded-lg bg-emerald-700 px-4 text-sm font-bold text-white hover:bg-emerald-800">Add filter</button>
               </div>
-              <select value={customer} onChange={(event) => setCustomer(event.target.value)} className="select-chevron h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-emerald-500">
-                <option value="all">All customers</option>{customers.map((name) => <option key={name}>{name}</option>)}
-              </select>
-              <select value={status} onChange={(event) => setStatus(event.target.value)} className="select-chevron h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-emerald-500">
-                <option value="all">All statuses</option>{statuses.map((name) => <option key={name}>{name}</option>)}
-              </select>
             </div>
             {chips.length > 0 ? <div className="mt-3 flex flex-wrap gap-2">{chips.map((chip) => <span key={chip.id} className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800">{chip.label}<button type="button" onClick={() => removeFilterChip(chip.id)} aria-label={`Remove ${chip.label}`} className="text-emerald-500 hover:text-emerald-900">×</button></span>)}</div> : null}
           </div>
           <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
             <p className="text-sm text-slate-500"><span className="font-bold text-slate-900">{visible.length}</span> of {quotations.length} quotations</p>
-            {(chips.length > 0 || customer !== "all" || status !== "all") ? <button onClick={clearFilters} className="text-sm font-semibold text-emerald-700 hover:text-emerald-900">Clear filters</button> : null}
+            {(chips.length > 0) ? <button onClick={clearFilters} className="text-sm font-semibold text-emerald-700 hover:text-emerald-900">Clear filters</button> : null}
           </div>
 
           <div className="overflow-x-auto">

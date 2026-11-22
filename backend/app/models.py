@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Literal, Optional
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, model_validator, field_validator
 
 
 class AuthCredentials(BaseModel):
@@ -27,6 +27,13 @@ class CustomerCreate(BaseModel):
     phone: Optional[str] = Field(default=None, pattern=r"^\+?[0-9()\-\s]{7,25}$")
     notes: Optional[str] = Field(default=None, max_length=2000)
 
+    @field_validator("email", "phone", "contact_name", "industry", "notes", mode="before")
+    @classmethod
+    def normalize_optional_strings(cls, value):
+        if isinstance(value, str):
+            value = value.strip()
+            return value or None
+        return value
 
 class CustomerUpdate(CustomerCreate):
     pass
@@ -48,3 +55,11 @@ class QuotationCreate(BaseModel):
         if self.due_date and self.due_date < self.rfq_date:
             raise ValueError("Due date cannot be earlier than the RFQ date.")
         return self
+
+    @field_validator("po_status", "remarks", mode="before")
+    @classmethod
+    def normalize_optional_strings(cls, value):
+        if isinstance(value, str):
+            value = value.strip()
+            return value or None
+        return value

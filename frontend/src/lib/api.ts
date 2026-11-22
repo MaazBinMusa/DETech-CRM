@@ -69,11 +69,51 @@ export async function apiRequest<T>(path: string, options: ApiOptions = {}): Pro
   }
 
   if (!response.ok) {
-    const detail =
-      body && typeof body === "object" && "detail" in body && typeof body.detail === "string"
-        ? body.detail
-        : responseText || `Request failed with status ${response.status}.`;
-    throw new Error(detail);
+    if (body && typeof body === "object" && "detail" in body) {
+      if (typeof body.detail === "string") {
+        throw new Error(body.detail);
+      }
+
+      if (Array.isArray(body.detail)) {
+        const fieldNames: Record<string, string> = {
+          customer_name: "Customer name",
+          contact_name: "Contact name",
+          industry: "Industry",
+          sector: "Sector",
+          industry_code: "Industry code",
+          customer_code: "Customer code",
+          email: "Email",
+          phone: "Phone",
+          notes: "Notes",
+          rfq_description: "RFQ description",
+          rfq_date: "RFQ date",
+          due_date: "Due date",
+          status: "Status",
+          po_status: "P.O. status",
+          po_amount: "P.O. amount",
+          bid_security: "Bid security",
+          remarks: "Remarks",
+        };
+
+        const messages = body.detail
+          .map((item: unknown) => {
+            if (!item || typeof item !== "object" || !("loc" in item) || !("msg" in item)) return null;
+            const loc = Array.from(item.loc as unknown[]).filter((part) => part !== "body");
+            const field = loc.length ? String(loc[loc.length - 1]) : "Field";
+            const label = fieldNames[field] || field;
+            const msg = String(item.msg);
+            if (msg.startsWith("String should match pattern")) return `${label} has an invalid format.`;
+            if (msg.startsWith("Input should be a valid")) return `${label} has an invalid value.`;
+            if (msg.includes("at least 1 character") || msg.includes("Field required")) return `${label} is required.`;
+            return `${label}: ${msg}`;
+          })
+          .filter(Boolean);
+
+        throw new Error(messages.length ? messages.join(" ") : responseText || `Request failed with status ${response.status}.`);
+      }
+    }
+
+    throw new Error(responseText || `Request failed with status ${response.status}.`);
   }
 
   return body as T;
