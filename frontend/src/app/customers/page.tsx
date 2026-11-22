@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { apiRequest, getSession } from "@/lib/api";
 
 type CustomerRow = {
@@ -30,8 +30,6 @@ const emptyForm = {
 
 export default function CustomersPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const editId = searchParams.get("edit");
   const [loadingSession, setLoadingSession] = useState(true);
   const [customers, setCustomers] = useState<CustomerRow[]>([]);
   const [form, setForm] = useState(emptyForm);
@@ -52,6 +50,9 @@ export default function CustomersPage() {
         const data = await apiRequest<CustomerRow[]>("/api/customers", { authenticated: true });
         setCustomers(data);
         setLoadingSession(false);
+
+        const url = new URL(window.location.href);
+        const editId = url.searchParams.get("edit");
 
         if (editId) {
           const customer = data.find((item) => item.id === editId);
@@ -77,7 +78,7 @@ export default function CustomersPage() {
     };
 
     load();
-  }, [router, editId]);
+  }, [router]);
 
   const fetchCustomers = async () => {
     try {
