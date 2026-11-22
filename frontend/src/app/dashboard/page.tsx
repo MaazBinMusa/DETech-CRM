@@ -101,13 +101,29 @@ export default function DashboardPage() {
           </p>
         ) : null}
 
-        <div className="mt-8 grid gap-4 md:grid-cols-3">
+        <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+          <a
+            href="/customer-directory"
+            className="rounded-xl bg-sky-700 p-5 text-white transition hover:bg-sky-800"
+          >
+            <p className="text-sm uppercase tracking-[0.2em] text-sky-100">View & filter</p>
+            <h2 className="mt-2 text-2xl font-bold">Customer Directory</h2>
+          </a>
+
           <a
             href="/customers"
             className="rounded-xl bg-slate-900 p-5 text-white transition hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700"
           >
             <p className="text-sm uppercase tracking-[0.2em] text-slate-300">Manage</p>
-            <h2 className="mt-2 text-2xl font-bold">Customers</h2>
+            <h2 className="mt-2 text-2xl font-bold">Add Customers</h2>
+          </a>
+
+          <a
+            href="/quotation-register"
+            className="rounded-xl bg-teal-700 p-5 text-white transition hover:bg-teal-800"
+          >
+            <p className="text-sm uppercase tracking-[0.2em] text-teal-100">View & filter</p>
+            <h2 className="mt-2 text-2xl font-bold">Quotation Register</h2>
           </a>
 
           <a
@@ -115,14 +131,14 @@ export default function DashboardPage() {
             className="rounded-xl bg-emerald-600 p-5 text-white transition hover:bg-emerald-700"
           >
             <p className="text-sm uppercase tracking-[0.2em] text-emerald-100">Track</p>
-            <h2 className="mt-2 text-2xl font-bold">Quotations</h2>
+            <h2 className="mt-2 text-2xl font-bold">Add Quotations</h2>
           </a>
 
           <a
             href="/quotation-hub"
-            className="rounded-xl bg-emerald-600 p-5 text-white transition hover:bg-emerald-700"
+            className="rounded-xl bg-indigo-700 p-5 text-white transition hover:bg-indigo-800"
           >
-            <p className="text-sm uppercase tracking-[0.2em] text-emerald-100">Visualize</p>
+            <p className="text-sm uppercase tracking-[0.2em] text-indigo-100">Visualize</p>
             <h2 className="mt-2 text-2xl font-bold">Quotation Hub</h2>
           </a>
         </div>
