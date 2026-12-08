@@ -21,7 +21,7 @@ export default function PageBreadcrumbs({ items }: { items: BreadcrumbItem[] }) 
                   {item.label}
                 </Link>
               ) : (
-                <span aria-current="page" className={current ? "font-semibold text-slate-900 dark:text-white" : ""}>
+                <span aria-current="page" className={current ? "font-semibold text-slate-900" : ""}>
                   {item.label}
                 </span>
               )}

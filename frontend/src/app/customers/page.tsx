@@ -223,10 +223,10 @@ export default function CustomersPage() {
             <h1 className="mt-2 text-3xl font-bold text-slate-900 dark:text-white">Customers</h1>
           </div>
           <a
-            href="/customer-codes"
+            href="/customer-directory"
             className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
           >
-            Customer registry
+            Customer directory
           </a>
         </div>
 
