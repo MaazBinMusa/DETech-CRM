@@ -44,3 +44,14 @@ body {
     padding-right: 2.25rem;
   }
 }
+
+@media print {
+  body {
+    background: #fff;
+    color: #0f172a;
+  }
+
+  .print-hidden {
+    display: none !important;
+  }
+}

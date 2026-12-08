@@ -1,147 +1,85 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiRequest, getSession, saveSession } from "@/lib/api";
 
+type Rfq = { quotation_count: number };
+
 export default function DashboardPage() {
   const router = useRouter();
-  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [userEmail, setUserEmail] = useState("");
   const [customerCount, setCustomerCount] = useState<number | null>(null);
-  const [codeCount, setCodeCount] = useState<number | null>(null);
-  const [dataError, setDataError] = useState("");
+  const [rfqCount, setRfqCount] = useState<number | null>(null);
+  const [quotationCount, setQuotationCount] = useState<number | null>(null);
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const loadDashboard = async () => {
+    const load = async () => {
       const session = getSession();
-      const sessionUser = session?.user ?? null;
-
-      if (!sessionUser) {
+      if (!session?.user) {
         router.push("/login");
         return;
       }
 
-      setUserEmail(typeof sessionUser.email === "string" ? sessionUser.email : null);
+      const email = session.user.email;
+      if (typeof email === "string") setUserEmail(email);
       try {
-        const [customers, codes] = await Promise.all([
+        const [customers, rfqs] = await Promise.all([
           apiRequest<unknown[]>("/api/customers", { authenticated: true }),
-          apiRequest<unknown[]>("/api/customer-codes", { authenticated: true }),
+          apiRequest<Rfq[]>("/api/rfqs", { authenticated: true }),
         ]);
         setCustomerCount(customers.length);
-        setCodeCount(codes.length);
-      } catch (dataLoadError) {
-        setDataError(dataLoadError instanceof Error ? dataLoadError.message : "Unable to load dashboard counts.");
+        setRfqCount(rfqs.length);
+        setQuotationCount(rfqs.reduce((sum, rfq) => sum + rfq.quotation_count, 0));
+      } catch (loadError) {
+        setError(loadError instanceof Error ? loadError.message : "Unable to load CRM counts.");
+      } finally {
+        setLoading(false);
       }
-
-      setLoading(false);
     };
-
-    loadDashboard();
+    load();
   }, [router]);
 
-  const handleLogout = async () => {
+  const logout = () => {
     saveSession(null);
     router.push("/login");
   };
 
-  if (loading) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-100 text-slate-700 dark:bg-slate-950 dark:text-slate-200">
-        Loading...
-      </main>
-    );
-  }
+  if (loading) return <main className="flex min-h-screen items-center justify-center bg-[#f3f6f5] text-slate-600">Loading DETech CRM...</main>;
 
   return (
-    <main className="min-h-screen bg-slate-100 px-6 py-10 dark:bg-slate-950">
-      <div className="mx-auto max-w-5xl rounded-2xl border border-slate-200 bg-white p-8 shadow-lg dark:border-slate-800 dark:bg-slate-900">
-        <div className="mb-8 flex items-center justify-between gap-4">
-          <div>
-            <p className="text-sm font-medium uppercase tracking-[0.2em] text-sky-600">
-              DETech CRM
-            </p>
-            <h1 className="mt-2 text-3xl font-bold text-slate-900 dark:text-white">Dashboard</h1>
+    <main className="min-h-screen bg-[#f3f6f5] px-5 py-8 text-slate-900 sm:px-8">
+      <div className="mx-auto max-w-6xl">
+        <header className="flex items-center justify-between gap-4">
+          <a href="/dashboard" className="text-sm font-black uppercase tracking-[0.18em] text-emerald-800">DETech <span className="font-medium tracking-normal text-slate-500">CRM</span></a>
+          <div className="flex items-center gap-4"><span className="hidden text-sm text-slate-500 sm:inline">{userEmail}</span><button onClick={logout} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Log out</button></div>
+        </header>
+
+        <section className="mt-12 rounded-3xl bg-slate-950 px-6 py-10 text-white shadow-xl sm:px-10 sm:py-12">
+          <p className="text-xs font-bold uppercase tracking-[0.24em] text-emerald-300">Customer workflow</p>
+          <div className="mt-3 flex flex-col justify-between gap-6 md:flex-row md:items-end">
+            <div><h1 className="text-3xl font-black tracking-tight sm:text-4xl">Good to have you back.</h1><p className="mt-3 max-w-xl text-sm leading-6 text-slate-300">Manage customer accounts, track incoming RFQs, and create clear, versioned quotations from one place.</p></div>
+            <a href="/quotations" className="inline-flex shrink-0 items-center justify-center rounded-xl bg-emerald-500 px-5 py-3 text-sm font-bold text-slate-950 transition hover:bg-emerald-400">＋ Add an RFQ</a>
           </div>
+        </section>
 
-          <button
-            onClick={handleLogout}
-            className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-          >
-            Logout
-          </button>
-        </div>
+        <section className="mt-5 grid grid-cols-3 divide-x divide-slate-200 rounded-2xl border border-slate-200 bg-white px-2 py-4 shadow-sm">
+          {[["Customers", customerCount], ["RFQs", rfqCount], ["Quote versions", quotationCount]].map(([label, count]) => <div key={String(label)} className="px-4 text-center sm:px-6"><p className="text-2xl font-black text-slate-900">{count ?? "—"}</p><p className="mt-1 text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p></div>)}
+        </section>
 
-        <div className="grid gap-4 md:grid-cols-3">
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-5 dark:border-slate-800 dark:bg-slate-800/50">
-            <p className="text-sm text-slate-500 dark:text-slate-400">Logged in as</p>
-            <p className="mt-2 text-lg font-semibold text-slate-900 dark:text-white">
-              {userEmail}
-            </p>
+        {error ? <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">Some dashboard counts are unavailable: {error}</p> : null}
+
+        <section className="mt-8">
+          <div className="mb-4 flex items-end justify-between"><div><p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Workspace</p><h2 className="mt-1 text-xl font-black">Choose where to go</h2></div><Link href="/quotation-versions" className="text-sm font-semibold text-emerald-800 hover:underline">Quotation history →</Link></div>
+          <div className="grid gap-4 md:grid-cols-3">
+            <a href="/quotation-register" className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md"><span className="text-xs font-bold uppercase tracking-wider text-emerald-700">Track work</span><h3 className="mt-3 text-xl font-black">RFQ register</h3><p className="mt-2 text-sm leading-5 text-slate-500">Search requests, follow status, generate and open quotation documents.</p><span className="mt-5 inline-block text-sm font-bold text-emerald-800 group-hover:underline">Open register →</span></a>
+            <a href="/customers" className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-md"><span className="text-xs font-bold uppercase tracking-wider text-sky-700">Accounts</span><h3 className="mt-3 text-xl font-black">Customers</h3><p className="mt-2 text-sm leading-5 text-slate-500">Add and update customer records, codes, and contact details.</p><span className="mt-5 inline-block text-sm font-bold text-sky-800 group-hover:underline">Manage customers →</span></a>
+            <a href="/quotation-hub" className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md"><span className="text-xs font-bold uppercase tracking-wider text-indigo-700">Overview</span><h3 className="mt-3 text-xl font-black">RFQ hub</h3><p className="mt-2 text-sm leading-5 text-slate-500">See request status and customer activity at a glance.</p><span className="mt-5 inline-block text-sm font-bold text-indigo-800 group-hover:underline">Open overview →</span></a>
           </div>
-
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-5 dark:border-slate-800 dark:bg-slate-800/50">
-            <p className="text-sm text-slate-500 dark:text-slate-400">Customers</p>
-            <p className="mt-2 text-lg font-semibold text-slate-900 dark:text-white">
-              {customerCount ?? "—"}
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-5 dark:border-slate-800 dark:bg-slate-800/50">
-            <p className="text-sm text-slate-500 dark:text-slate-400">Customer codes</p>
-            <p className="mt-2 text-lg font-semibold text-slate-900 dark:text-white">
-              {codeCount ?? "—"}
-            </p>
-          </div>
-        </div>
-
-        {dataError ? (
-          <p className="mt-5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-            Counts unavailable: {dataError}
-          </p>
-        ) : null}
-
-        <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-          <a
-            href="/customer-directory"
-            className="rounded-xl bg-sky-700 p-5 text-white transition hover:bg-sky-800"
-          >
-            <p className="text-sm uppercase tracking-[0.2em] text-sky-100">View & filter</p>
-            <h2 className="mt-2 text-2xl font-bold">Customer Directory</h2>
-          </a>
-
-          <a
-            href="/customers"
-            className="rounded-xl bg-slate-900 p-5 text-white transition hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700"
-          >
-            <p className="text-sm uppercase tracking-[0.2em] text-slate-300">Manage</p>
-            <h2 className="mt-2 text-2xl font-bold">Add Customers</h2>
-          </a>
-
-          <a
-            href="/quotation-register"
-            className="rounded-xl bg-teal-700 p-5 text-white transition hover:bg-teal-800"
-          >
-            <p className="text-sm uppercase tracking-[0.2em] text-teal-100">View & filter</p>
-            <h2 className="mt-2 text-2xl font-bold">Quotation Register</h2>
-          </a>
-
-          <a
-            href="/quotations"
-            className="rounded-xl bg-emerald-600 p-5 text-white transition hover:bg-emerald-700"
-          >
-            <p className="text-sm uppercase tracking-[0.2em] text-emerald-100">Track</p>
-            <h2 className="mt-2 text-2xl font-bold">Add Quotations</h2>
-          </a>
-
-          <a
-            href="/quotation-hub"
-            className="rounded-xl bg-indigo-700 p-5 text-white transition hover:bg-indigo-800"
-          >
-            <p className="text-sm uppercase tracking-[0.2em] text-indigo-100">Visualize</p>
-            <h2 className="mt-2 text-2xl font-bold">Quotation Hub</h2>
-          </a>
-        </div>
+        </section>
       </div>
     </main>
   );

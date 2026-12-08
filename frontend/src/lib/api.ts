@@ -77,6 +77,7 @@ export async function apiRequest<T>(path: string, options: ApiOptions = {}): Pro
       if (Array.isArray(body.detail)) {
         const fieldNames: Record<string, string> = {
           customer_name: "Customer name",
+          customer_id: "Customer",
           contact_name: "Contact name",
           industry: "Industry",
           sector: "Sector",
@@ -88,6 +89,10 @@ export async function apiRequest<T>(path: string, options: ApiOptions = {}): Pro
           rfq_description: "RFQ description",
           rfq_date: "RFQ date",
           due_date: "Due date",
+          valid_until: "Valid until",
+          items: "Quotation items",
+          tax_rate: "Tax rate",
+          terms: "Terms",
           status: "Status",
           po_status: "P.O. status",
           po_amount: "P.O. amount",

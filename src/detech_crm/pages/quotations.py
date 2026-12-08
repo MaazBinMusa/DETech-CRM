@@ -7,10 +7,10 @@ from detech_crm.supabase_client import (
     is_user_approved,
 )
 
-st.set_page_config(page_title="Quotations | DETech CRM", page_icon="+")
+st.set_page_config(page_title="RFQs | DETech CRM", page_icon="+")
 
-st.title("Quotations")
-st.caption("Add a new RFQ / quotation record based on the summary table format.")
+st.title("RFQs")
+st.caption("Legacy Summary 2026 entry. These records remain separate from the new RFQ register and quotation history.")
 
 url = get_setting("SUPABASE_URL")
 key = get_setting("SUPABASE_KEY")
@@ -24,7 +24,7 @@ supabase = get_supabase_client(url, key)
 user = get_current_user(supabase)
 
 if not is_user_approved(supabase, user):
-    st.warning("Please log in with an approved account to add quotations.")
+    st.warning("Please log in with an approved account to add RFQs.")
     st.stop()
 
 try:
@@ -67,7 +67,7 @@ with st.form("quotation_form"):
     bid_security = st.text_input("Bid security", placeholder="e.g. 2% / 150000")
     remarks = st.text_area("Remarks", placeholder="Optional notes", height=100)
 
-    submitted = st.form_submit_button("Save quotation", type="primary", use_container_width=True)
+    submitted = st.form_submit_button("Save RFQ", type="primary", use_container_width=True)
 
 if submitted:
     try:
@@ -92,16 +92,16 @@ if submitted:
         response_data = getattr(insert_response, "data", None) if insert_response is not None else None
 
         if response_data:
-            st.success("Quotation saved successfully.")
+            st.success("RFQ saved successfully.")
             st.dataframe(response_data, use_container_width=True, hide_index=True)
         else:
-            st.success("Quotation saved successfully.")
+            st.success("RFQ saved successfully.")
             st.info("The insert completed successfully and the record is now in summary_2026.")
     except Exception as error:
-        st.error("Unable to save quotation.")
+        st.error("Unable to save the RFQ.")
         st.caption(str(error))
 
-st.subheader("Recent quotations")
+st.subheader("Recent RFQs")
 try:
     recent_response = (
         supabase.table("summary_2026")
@@ -114,7 +114,7 @@ try:
     if recent_data:
         st.dataframe(recent_data, use_container_width=True, hide_index=True)
     else:
-        st.info("No quotation records have been added yet.")
+        st.info("No RFQ records have been added yet.")
 except Exception as error:
     st.info("The summary_2026 table has not been created yet.")
     st.caption(str(error))

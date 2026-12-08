@@ -5,13 +5,20 @@ import { useRouter } from "next/navigation";
 import { apiRequest, getSession } from "@/lib/api";
 
 type Customer = {
-  id?: string;
+  id: string;
   customer_name: string;
   customer_code?: string;
 };
 
-type Quotation = {
-  id?: string;
+type QuotationVersionSummary = {
+  id: string;
+  version_number: number;
+  quote_number: string;
+};
+
+type Rfq = {
+  id: string;
+  customer_id: string;
   customer_name: string;
   rfq_description: string;
   rfq_date: string;
@@ -21,14 +28,16 @@ type Quotation = {
   po_amount?: number | null;
   bid_security?: number | null;
   remarks?: string | null;
+  quotation_count: number;
+  quotation_versions: QuotationVersionSummary[];
 };
 
 const emptyForm = {
-  customerName: "",
+  customerId: "",
   rfqDescription: "",
   rfqDate: "",
   dueDate: "",
-  status: "Quotation Submitted",
+  status: "Submitted",
   poStatus: "",
   poAmount: "",
   bidSecurity: "",
@@ -39,12 +48,22 @@ export default function QuotationsPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [customers, setCustomers] = useState<Customer[]>([]);
-  const [quotations, setQuotations] = useState<Quotation[]>([]);
+  const [rfqs, setRfqs] = useState<Rfq[]>([]);
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [editingQuotationId, setEditingQuotationId] = useState<string | null>(null);
+  const [editingRfqId, setEditingRfqId] = useState<string | null>(null);
+
+  const loadData = async () => {
+    const [customerData, rfqData] = await Promise.all([
+      apiRequest<Customer[]>("/api/customers", { authenticated: true }),
+      apiRequest<Rfq[]>("/api/rfqs", { authenticated: true }),
+    ]);
+    setCustomers(customerData);
+    setRfqs(rfqData);
+    return rfqData;
+  };
 
   useEffect(() => {
     const load = async () => {
@@ -54,36 +73,34 @@ export default function QuotationsPage() {
       }
 
       try {
-        const [customerData, quotationData] = await Promise.all([
+        const [customerData, rfqData] = await Promise.all([
           apiRequest<Customer[]>("/api/customers", { authenticated: true }),
-          apiRequest<Quotation[]>("/api/quotations", { authenticated: true }),
+          apiRequest<Rfq[]>("/api/rfqs", { authenticated: true }),
         ]);
         setCustomers(customerData);
-        setQuotations(quotationData);
+        setRfqs(rfqData);
 
         const id = new URLSearchParams(window.location.search).get("edit");
-        setEditingQuotationId(id);
-
-        if (id) {
-          const quotationToEdit = quotationData.find((quotation) => quotation.id === id);
-          if (quotationToEdit) {
-            setForm({
-              customerName: quotationToEdit.customer_name,
-              rfqDescription: quotationToEdit.rfq_description,
-              rfqDate: quotationToEdit.rfq_date,
-              dueDate: quotationToEdit.due_date || "",
-              status: quotationToEdit.status,
-              poStatus: quotationToEdit.po_status || "",
-              poAmount: quotationToEdit.po_amount?.toString() || "",
-              bidSecurity: quotationToEdit.bid_security?.toString() || "",
-              remarks: quotationToEdit.remarks || "",
-            });
-          } else {
-            setError("Quotation not found.");
-          }
+        setEditingRfqId(id);
+        const rfq = rfqData.find((item) => item.id === id);
+        if (rfq) {
+          setForm({
+            customerId: rfq.customer_id,
+            rfqDescription: rfq.rfq_description,
+            rfqDate: rfq.rfq_date,
+            dueDate: rfq.due_date || "",
+            status: rfq.status,
+            poStatus: rfq.po_status || "",
+            poAmount: rfq.po_amount?.toString() || "",
+            bidSecurity: rfq.bid_security?.toString() || "",
+            remarks: rfq.remarks || "",
+          });
+        } else if (id) {
+          setError("RFQ not found.");
+          setEditingRfqId(null);
         }
       } catch (loadError) {
-        setError(loadError instanceof Error ? loadError.message : "Unable to load quotations.");
+        setError(loadError instanceof Error ? loadError.message : "Unable to load RFQs.");
       } finally {
         setLoading(false);
       }
@@ -92,13 +109,37 @@ export default function QuotationsPage() {
     load();
   }, [router]);
 
+  const editRfq = (rfq: Rfq) => {
+    setEditingRfqId(rfq.id);
+    setForm({
+      customerId: rfq.customer_id,
+      rfqDescription: rfq.rfq_description,
+      rfqDate: rfq.rfq_date,
+      dueDate: rfq.due_date || "",
+      status: rfq.status,
+      poStatus: rfq.po_status || "",
+      poAmount: rfq.po_amount?.toString() || "",
+      bidSecurity: rfq.bid_security?.toString() || "",
+      remarks: rfq.remarks || "",
+    });
+    setError("");
+    setMessage("");
+    router.push(`/quotations?edit=${encodeURIComponent(rfq.id)}`);
+  };
+
+  const resetForm = () => {
+    setEditingRfqId(null);
+    setForm(emptyForm);
+    router.push("/quotations");
+  };
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSubmitting(true);
     setError("");
     setMessage("");
 
-    if (!form.customerName || !form.rfqDescription.trim() || !form.rfqDate) {
+    if (!form.customerId || !form.rfqDescription.trim() || !form.rfqDate) {
       setError("Customer, RFQ description, and RFQ date are required.");
       setSubmitting(false);
       return;
@@ -123,7 +164,7 @@ export default function QuotationsPage() {
     }
 
     const payload = {
-      customer_name: form.customerName,
+      customer_id: form.customerId,
       rfq_description: form.rfqDescription.trim(),
       rfq_date: form.rfqDate,
       due_date: form.dueDate || null,
@@ -135,125 +176,109 @@ export default function QuotationsPage() {
     };
 
     try {
-      const quotation = editingQuotationId
-        ? await apiRequest<Quotation>(`/api/quotations/${editingQuotationId}`, {
-            method: "PUT",
-            authenticated: true,
-            body: JSON.stringify(payload),
-          })
-        : await apiRequest<Quotation>("/api/quotations", {
-            method: "POST",
-            authenticated: true,
-            body: JSON.stringify(payload),
-          });
-
-      setQuotations((current) => {
-        if (editingQuotationId) {
-          return current.map((q) => (q.id === editingQuotationId ? quotation : q));
-        }
-        return [quotation, ...current];
+      const endpoint = editingRfqId ? `/api/rfqs/${editingRfqId}` : "/api/rfqs";
+      await apiRequest<Rfq>(endpoint, {
+        method: editingRfqId ? "PUT" : "POST",
+        authenticated: true,
+        body: JSON.stringify(payload),
       });
-      setForm(emptyForm);
-      setMessage("Quotation saved successfully.");
-      setEditingQuotationId(null);
-      router.push("/quotations");
+      setMessage(editingRfqId ? "RFQ updated successfully." : "RFQ saved successfully.");
+      resetForm();
+      try {
+        await loadData();
+      } catch (refreshError) {
+        setError(`RFQ saved, but the list could not be refreshed: ${refreshError instanceof Error ? refreshError.message : "please reload the page."}`);
+      }
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Unable to save quotation.");
+      setError(submitError instanceof Error ? submitError.message : "Unable to save the RFQ.");
     } finally {
       setSubmitting(false);
     }
   };
 
   if (loading) {
-    return <main className="flex min-h-screen items-center justify-center bg-slate-100 dark:bg-slate-950">Loading...</main>;
+    return <main className="flex min-h-screen items-center justify-center bg-slate-100 text-slate-700 dark:bg-slate-950 dark:text-slate-200">Loading RFQs...</main>;
   }
 
   return (
-    <main className="min-h-screen bg-slate-100 px-6 py-10 dark:bg-slate-950">
-      <div className="mx-auto max-w-6xl space-y-8">
-        <div className="flex items-center justify-between gap-4">
+    <main className="min-h-screen bg-slate-100 px-5 py-8 dark:bg-slate-950 sm:px-8">
+      <div className="mx-auto max-w-7xl space-y-6">
+        <header className="flex items-center justify-between gap-4">
           <div>
-            <p className="text-sm font-medium uppercase tracking-[0.2em] text-sky-600">DETech CRM</p>
-            <h1 className="mt-2 text-3xl font-bold text-slate-900 dark:text-white">Quotations</h1>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-sky-600">DETech CRM / RFQ workflow</p>
+            <h1 className="mt-2 text-3xl font-bold text-slate-900 dark:text-white">{editingRfqId ? "Edit RFQ" : "Add RFQ"}</h1>
           </div>
-          <a href="/dashboard" className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">
-            Back to dashboard
-          </a>
-        </div>
+          <a href="/dashboard" className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-white dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">Dashboard</a>
+        </header>
 
-        {customers.length === 0 ? (
-          <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-            Add a customer before creating a quotation.
-          </div>
-        ) : null}
+        {message ? <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">{message}</p> : null}
+        {customers.length === 0 ? <p className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">Add a customer before creating an RFQ.</p> : null}
 
-        <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
-          <form onSubmit={handleSubmit} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-lg dark:border-slate-800 dark:bg-slate-900">
-            <div className="mb-5 flex items-center justify-between gap-3">
-              <h2 className="text-xl font-bold text-slate-900 dark:text-white">{editingQuotationId ? "Edit quotation" : "Add quotation"}</h2>
-              {editingQuotationId ? <button type="button" onClick={() => { setEditingQuotationId(null); setForm(emptyForm); router.push("/quotations"); }} className="text-sm font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white">Cancel edit</button> : null}
-            </div>
-            <div className="grid gap-5 md:grid-cols-2">
-              <div className="md:col-span-2">
-                <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-200">Customer</label>
-                <select value={form.customerName} onChange={(e) => setForm({ ...form, customerName: e.target.value })} required disabled={customers.length === 0} className="select-chevron w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-sky-500 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-white">
-                  <option value="">Select an existing customer</option>
-                  {customers.map((customer, index) => <option key={customer.id ?? `${customer.customer_name}-${index}`} value={customer.customer_name}>{customer.customer_name}{customer.customer_code ? ` (${customer.customer_code})` : ""}</option>)}
-                </select>
-              </div>
-
-              <div className="md:col-span-2">
-                <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-200">RFQ description</label>
-                <textarea value={form.rfqDescription} onChange={(e) => setForm({ ...form, rfqDescription: e.target.value })} rows={3} maxLength={2000} required className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
-              </div>
-
-              <div>
-                <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-200">RFQ date</label>
-                <input type="date" value={form.rfqDate} onChange={(e) => setForm({ ...form, rfqDate: e.target.value })} required className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
-              </div>
-
-              <div>
-                <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-200">Due date</label>
-                <input type="date" min={form.rfqDate || undefined} value={form.dueDate} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
-              </div>
-
-              <div>
-                <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-200">Status</label>
-                <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className="select-chevron w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white">
-                  <option>Quotation Submitted</option><option>Submitted</option><option>In progress</option><option>No availability, not Quoted</option><option>Won</option><option>Lost</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-200">P.O. status</label>
-                <input value={form.poStatus} onChange={(e) => setForm({ ...form, poStatus: e.target.value })} maxLength={100} placeholder="e.g. Order Received" className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
-              </div>
-
-              <div>
-                <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-200">P.O. amount</label>
-                <input type="number" min="0" step="0.01" value={form.poAmount} onChange={(e) => setForm({ ...form, poAmount: e.target.value })} className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
-              </div>
-
-              <div>
-                <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-200">Bid security</label>
-                <input type="number" min="0" step="0.01" value={form.bidSecurity} onChange={(e) => setForm({ ...form, bidSecurity: e.target.value })} className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
-              </div>
-
-              <div className="md:col-span-2">
-                <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-200">Remarks</label>
-                <textarea value={form.remarks} onChange={(e) => setForm({ ...form, remarks: e.target.value })} rows={3} maxLength={2000} className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
-              </div>
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)]">
+          <form onSubmit={handleSubmit} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div className="mb-6 flex items-start justify-between gap-4">
+              <div><h2 className="text-xl font-bold text-slate-900 dark:text-white">{editingRfqId ? "RFQ details" : "New customer request"}</h2><p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Record the request first; generate one or more quotation versions from the RFQ register.</p></div>
+              {editingRfqId ? <button type="button" onClick={resetForm} className="text-sm font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white">Cancel edit</button> : null}
             </div>
 
-            {error ? <p className="mt-5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">{error}</p> : null}
-            {message ? <p className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">{message}</p> : null}
-            <button type="submit" disabled={submitting || customers.length === 0} className="mt-6 w-full rounded-xl bg-sky-600 px-4 py-3 font-semibold text-white transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-60">{submitting ? "Saving..." : editingQuotationId ? "Save edit" : "Save quotation"}</button>
+            <div className="grid gap-4 md:grid-cols-2">
+              <label className="md:col-span-2 text-sm font-medium text-slate-700 dark:text-slate-200">Customer
+                <select value={form.customerId} onChange={(event) => setForm({ ...form, customerId: event.target.value })} required disabled={!customers.length} className="select-chevron mt-2 block w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-sky-500 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-white">
+                  <option value="">Select a customer</option>
+                  {customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.customer_name}{customer.customer_code ? ` (${customer.customer_code})` : ""}</option>)}
+                </select>
+              </label>
+
+              <label className="md:col-span-2 text-sm font-medium text-slate-700 dark:text-slate-200">RFQ description
+                <textarea value={form.rfqDescription} onChange={(event) => setForm({ ...form, rfqDescription: event.target.value })} rows={3} maxLength={2000} required className="mt-2 block w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+              </label>
+
+              <label className="text-sm font-medium text-slate-700 dark:text-slate-200">Received date
+                <input type="date" value={form.rfqDate} onChange={(event) => setForm({ ...form, rfqDate: event.target.value })} required className="mt-2 block w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+              </label>
+              <label className="text-sm font-medium text-slate-700 dark:text-slate-200">Customer due date
+                <input type="date" min={form.rfqDate || undefined} value={form.dueDate} onChange={(event) => setForm({ ...form, dueDate: event.target.value })} className="mt-2 block w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+              </label>
+
+              <label className="text-sm font-medium text-slate-700 dark:text-slate-200">RFQ status
+                <select value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value })} className="select-chevron mt-2 block w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 dark:border-slate-700 dark:bg-slate-800 dark:text-white">
+                  <option>Submitted</option><option>In progress</option><option>Quotation Submitted</option><option>No availability, not Quoted</option><option>Won</option><option>Lost</option>
+                </select>
+              </label>
+              <label className="text-sm font-medium text-slate-700 dark:text-slate-200">P.O. status
+                <input value={form.poStatus} onChange={(event) => setForm({ ...form, poStatus: event.target.value })} maxLength={100} placeholder="Optional" className="mt-2 block w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+              </label>
+              <label className="text-sm font-medium text-slate-700 dark:text-slate-200">P.O. amount
+                <input type="number" min="0" step="0.01" value={form.poAmount} onChange={(event) => setForm({ ...form, poAmount: event.target.value })} className="mt-2 block w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+              </label>
+              <label className="text-sm font-medium text-slate-700 dark:text-slate-200">Bid security
+                <input type="number" min="0" step="0.01" value={form.bidSecurity} onChange={(event) => setForm({ ...form, bidSecurity: event.target.value })} className="mt-2 block w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+              </label>
+              <label className="md:col-span-2 text-sm font-medium text-slate-700 dark:text-slate-200">Internal remarks
+                <textarea value={form.remarks} onChange={(event) => setForm({ ...form, remarks: event.target.value })} rows={2} maxLength={2000} className="mt-2 block w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+              </label>
+            </div>
+
+            {error ? <p role="alert" className="mt-5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">{error}</p> : null}
+            <button type="submit" disabled={submitting || customers.length === 0} className="mt-6 w-full rounded-xl bg-sky-700 px-4 py-3 font-semibold text-white transition hover:bg-sky-800 disabled:cursor-not-allowed disabled:opacity-60">{submitting ? "Saving..." : editingRfqId ? "Save RFQ changes" : "Save RFQ"}</button>
           </form>
 
-          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-lg dark:border-slate-800 dark:bg-slate-900">
-            <h2 className="mb-5 text-xl font-bold text-slate-900 dark:text-white">Recent quotations</h2>
-            {quotations.length === 0 ? <p className="text-sm text-slate-500 dark:text-slate-400">No quotations created yet.</p> : <div className="space-y-3">{quotations.map((quotation, index) => <article key={quotation.id ?? `${quotation.customer_name}-${quotation.rfq_date}-${index}`} className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/50"><div className="flex items-start justify-between gap-3"><p className="font-semibold text-slate-900 dark:text-white">{quotation.customer_name}</p><span className="rounded bg-sky-100 px-2 py-1 text-xs font-medium text-sky-700 dark:bg-sky-900/40 dark:text-sky-200">{quotation.status}</span></div><p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{quotation.rfq_description}</p><p className="mt-2 text-xs text-slate-500 dark:text-slate-400">RFQ {quotation.rfq_date}{quotation.due_date ? ` · Due ${quotation.due_date}` : ""}</p></article>)}</div>}
-          </section>
+          <aside className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-center justify-between gap-3">
+              <div><h2 className="text-lg font-bold text-slate-900 dark:text-white">Recent RFQs</h2><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{rfqs.length} total</p></div>
+              <a href="/quotation-register" className="text-sm font-semibold text-sky-700 hover:underline dark:text-sky-300">View all</a>
+            </div>
+            {rfqs.length === 0 ? <p className="mt-5 text-sm text-slate-500 dark:text-slate-400">No RFQs have been recorded yet.</p> : (
+              <div className="mt-4 space-y-3">
+                {rfqs.slice(0, 7).map((rfq) => (
+                  <article key={rfq.id} className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
+                    <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate font-semibold text-slate-900 dark:text-white">{rfq.customer_name}</p><p className="mt-1 line-clamp-2 text-xs text-slate-500 dark:text-slate-400">{rfq.rfq_description}</p></div><span className="shrink-0 rounded-full bg-sky-100 px-2 py-1 text-[10px] font-bold text-sky-800 dark:bg-sky-900/50 dark:text-sky-200">{rfq.quotation_count} {rfq.quotation_count === 1 ? "quote" : "quotes"}</span></div>
+                    <div className="mt-3 flex gap-3 text-xs font-semibold"><button type="button" onClick={() => editRfq(rfq)} className="text-sky-700 hover:underline dark:text-sky-300">Edit RFQ</button>{rfq.quotation_versions[0] ? <a href={`/quotation-versions/${rfq.quotation_versions[0].id}`} className="text-emerald-700 hover:underline dark:text-emerald-300">Latest quote</a> : <a href={`/quotation-editor?rfq=${encodeURIComponent(rfq.id)}`} className="text-emerald-700 hover:underline dark:text-emerald-300">Generate quote</a>}</div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </aside>
         </div>
       </div>
     </main>

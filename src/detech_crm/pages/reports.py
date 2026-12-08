@@ -66,7 +66,7 @@ quoted = filtered["status"].str.lower().str.contains("quot|revised", regex=True,
 
 metric_one, metric_two, metric_three, metric_four = st.columns(4)
 metric_one.metric("Total RFQs", len(filtered))
-metric_two.metric("Quotations", int(quoted.sum()))
+metric_two.metric("RFQs quoted", int(quoted.sum()))
 metric_three.metric("Orders received", int(order_received.sum()))
 metric_four.metric("PO value", f"Rs. {filtered['po_amount_number'].sum():,.0f}")
 

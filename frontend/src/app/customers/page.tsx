@@ -169,10 +169,14 @@ export default function CustomersPage() {
   };
 
   const deleteCustomer = async (customer: CustomerRow) => {
-    if (!window.confirm(`Delete ${customer.customer_name}?`)) return;
     try {
-      await apiRequest(`/api/customers/${customer.id}`, { method: "DELETE", authenticated: true });
-      setMessage("Customer deleted successfully.");
+      const impact = await apiRequest<{ rfq_count: number; quotation_count: number }>(`/api/customers/${customer.id}/deletion-impact`, { authenticated: true });
+      const rfqLabel = `${impact.rfq_count} ${impact.rfq_count === 1 ? "RFQ" : "RFQs"}`;
+      const quotationLabel = `${impact.quotation_count} ${impact.quotation_count === 1 ? "quotation version" : "quotation versions"}`;
+      if (!window.confirm(`Delete ${customer.customer_name}? This will also permanently delete ${rfqLabel} and ${quotationLabel}.`)) return;
+
+      const deleted = await apiRequest<{ rfq_count: number; quotation_count: number }>(`/api/customers/${customer.id}`, { method: "DELETE", authenticated: true });
+      setMessage(`Customer deleted with ${deleted.rfq_count} RFQs and ${deleted.quotation_count} quotation versions.`);
       if (editingCustomerId === customer.id) {
         setEditingCustomerId(null);
         setForm(emptyForm);

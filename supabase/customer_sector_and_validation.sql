@@ -43,9 +43,9 @@ alter table public.customers
     add constraint customers_phone_check
         check (phone is null or phone ~ E'^\\+?[0-9()\\-[:space:]]{7,25}$');
 
-alter table public.quotations
-    drop constraint if exists quotations_amounts_check;
+alter table public.rfqs
+    drop constraint if exists rfqs_amounts_check;
 
-alter table public.quotations
-    add constraint quotations_amounts_check
+alter table public.rfqs
+    add constraint rfqs_amounts_check
     check ((po_amount is null or po_amount >= 0) and (bid_security is null or bid_security >= 0));

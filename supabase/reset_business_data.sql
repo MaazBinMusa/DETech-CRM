@@ -3,7 +3,8 @@
 -- Run in Supabase Dashboard > SQL Editor.
 
 truncate table
-    public.quotations,
+    public.quotation_versions,
+    public.rfqs,
     public.customers,
     public.customer_codes,
     public.summary_2026
