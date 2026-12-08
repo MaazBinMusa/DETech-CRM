@@ -67,7 +67,7 @@ export default function QuotationVersionsPage() {
           { label: "Quotation history" },
         ]} />
         <header className="flex flex-wrap items-end justify-between gap-4">
-          <div><p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-400">DETech CRM / Documents</p><h1 className="mt-2 text-3xl font-black text-slate-900 dark:text-white">Quotation history</h1><p className="mt-2 text-sm text-slate-500 dark:text-slate-400">Every generated quotation and revision, with printable receipts.</p></div>
+          <div><h1 className="text-3xl font-black text-slate-900 dark:text-white">Quotation history</h1><p className="mt-2 text-sm text-slate-500 dark:text-slate-400">Every generated quotation and revision, with printable receipts.</p></div>
           <a href="/quotation-register" className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-white dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">RFQ register</a>
         </header>
 
