@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { apiRequest, getSession } from "@/lib/api";
+import PageBreadcrumbs from "@/components/page-breadcrumbs";
 
 type Customer = {
   id?: string;
@@ -83,33 +84,22 @@ export default function RfqHubPage() {
   const focusCustomer = selectedCustomer === "all" ? "Every customer" : selectedCustomer;
 
   return (
-    <main className="min-h-screen bg-[#edf3f1] px-4 py-6 text-slate-900 dark:bg-[#101918] dark:text-slate-100 sm:px-6 lg:px-10">
+    <main className="min-h-screen bg-[#f3f6f5] px-4 py-6 text-slate-900 dark:bg-slate-950 dark:text-slate-100 sm:px-6 lg:px-10">
       <div className="mx-auto max-w-7xl space-y-6">
-        <header className="flex flex-col gap-5 border-b border-slate-300/70 pb-6 dark:border-slate-700/70 md:flex-row md:items-end md:justify-between">
+        <PageBreadcrumbs items={[
+          { label: "Dashboard", href: "/dashboard" },
+          { label: "RFQ Hub" },
+        ]} />
+        <header className="flex flex-col gap-5 rounded-2xl bg-slate-950 px-6 py-7 text-white shadow-xl dark:border dark:border-slate-800 sm:px-8 md:flex-row md:items-end md:justify-between">
           <div>
-            <div className="flex items-center gap-3">
-              <p className="text-xs font-bold uppercase tracking-[0.28em] text-emerald-700 dark:text-emerald-400">DETech / Intelligence</p>
-            </div>
-            <h1 className="mt-2 text-4xl font-black tracking-tight text-slate-950 dark:text-white">RFQ Hub</h1>
-            <p className="mt-2 max-w-2xl text-sm text-slate-600 dark:text-slate-400">A live view of customer requests, deadlines, and outcomes.</p>
+            <p className="text-xs font-bold uppercase tracking-[0.24em] text-emerald-300">Workspace overview</p>
+            <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">RFQ Hub</h1>
+            <p className="mt-2 max-w-2xl text-sm text-slate-300">A live view of customer requests, deadlines, and outcomes.</p>
           </div>
           <div className="flex gap-3">
-            <a href="/quotations" className="rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-200">Add RFQ</a>
-            <a href="/dashboard" className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-white dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-900">Dashboard</a>
+            <a href="/quotations" className="rounded-xl bg-emerald-400 px-4 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-emerald-300">Add RFQ</a>
           </div>
         </header>
-
-        <div className="overflow-hidden rounded-xl border border-slate-900 bg-slate-950 text-white shadow-xl dark:border-emerald-900/60">
-          <div className="flex min-w-max animate-[ticker_32s_linear_infinite] items-center gap-10 px-5 py-3 text-xs font-bold uppercase tracking-[0.18em] [@media(prefers-reduced-motion:reduce)]:animate-none">
-            {[0, 1].flatMap((repeat) => [
-              <span key={`rfq-${repeat}`} className="text-emerald-300">RFQs tracked <b className="text-white">{visibleRfqs.length}</b></span>,
-              <span key={`open-${repeat}`} className="text-sky-300">Open <b className="text-white">{open}</b></span>,
-              <span key={`value-${repeat}`} className="text-amber-300">Pipeline <b className="text-white">{money.format(pipelineValue)}</b></span>,
-              <span key={`win-${repeat}`} className="text-rose-300">Win rate <b className="text-white">{winRate}%</b></span>,
-              <span key={`focus-${repeat}`} className="text-white">Focus <b className="text-emerald-300">{focusCustomer}</b></span>,
-            ])}
-          </div>
-        </div>
 
         {error ? <p role="alert" className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">Unable to load RFQ data: {error}</p> : null}
 
@@ -120,7 +110,7 @@ export default function RfqHubPage() {
             ["Won RFQs", won, `${winRate}% conversion rate`],
             ["Pipeline value", money.format(pipelineValue), "recorded P.O. value"],
           ].map(([label, value, detail]) => (
-            <div key={label} className="border-l-4 border-emerald-500 bg-white px-5 py-4 shadow-sm dark:bg-slate-900">
+            <div key={label} className="rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
               <p className="text-xs font-bold uppercase tracking-[0.17em] text-slate-500 dark:text-slate-400">{label}</p>
               <p className="mt-3 text-3xl font-black tracking-tight text-slate-950 dark:text-white">{value}</p>
               <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{detail}</p>
@@ -128,7 +118,7 @@ export default function RfqHubPage() {
           ))}
         </section>
 
-        <section className="flex flex-col gap-3 border-y border-slate-300/70 py-4 dark:border-slate-700/70 sm:flex-row">
+        <section className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:flex-row">
           <label className="flex-1 text-xs font-bold uppercase tracking-[0.15em] text-slate-500 dark:text-slate-400">Customer
             <select value={selectedCustomer} onChange={(event) => setSelectedCustomer(event.target.value)} className="select-chevron mt-2 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal normal-case tracking-normal text-slate-900 outline-none focus:border-emerald-600 dark:border-slate-700 dark:bg-slate-900 dark:text-white">
               <option value="all">All customers</option>
@@ -144,7 +134,7 @@ export default function RfqHubPage() {
         </section>
 
         <div className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
-          <section className="border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-start justify-between gap-4">
               <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-400">Customer lens</p><h2 className="mt-1 text-2xl font-black">{focusCustomer}</h2></div>
               <span className="text-right text-xs text-slate-500 dark:text-slate-400">{customerRfqs.length} RFQs<br />in current view</span>
@@ -154,7 +144,7 @@ export default function RfqHubPage() {
             </div>
           </section>
 
-          <section className="border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-400">Value pulse</p>
             <h2 className="mt-1 text-2xl font-black">P.O. value</h2>
             <div className="mt-7 flex h-48 items-end gap-2 border-b border-l border-slate-200 px-3 pb-0 dark:border-slate-700">
@@ -168,7 +158,7 @@ export default function RfqHubPage() {
         <section>
           <div className="mb-3 flex items-end justify-between"><div><p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-400">RFQ pipeline</p><h2 className="mt-1 text-2xl font-black">Where requests stand</h2></div><span className="text-xs text-slate-500 dark:text-slate-400">{visibleRfqs.length} RFQs</span></div>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {statusGroups.map((status) => <div key={status} className="min-h-44 border-t-4 border-slate-300 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900"><div className="flex items-center justify-between"><h3 className="text-sm font-bold">{status}</h3><span className="text-xs font-bold text-slate-500">{visibleRfqs.filter((rfq) => rfq.status === status).length}</span></div><div className="mt-4 max-h-80 space-y-2 overflow-y-auto pr-1">{visibleRfqs.filter((rfq) => rfq.status === status).map((rfq, index) => <div key={rfq.id ?? `${rfq.customer_name}-${rfq.rfq_date}-${index}`} className="border border-slate-200 p-3 dark:border-slate-700"><div className="flex justify-between gap-2"><p className="truncate text-xs font-bold">{rfq.customer_name}</p><span className={`h-2 w-2 shrink-0 rounded-full ${status === "Won" ? "bg-emerald-500" : status === "Lost" ? "bg-rose-400" : "bg-amber-400"}`} /></div><p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">{rfq.rfq_description}</p></div>)}</div></div>)}
+            {statusGroups.map((status) => <div key={status} className="min-h-44 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"><div className="flex items-center justify-between"><h3 className="text-sm font-bold">{status}</h3><span className="text-xs font-bold text-slate-500">{visibleRfqs.filter((rfq) => rfq.status === status).length}</span></div><div className="mt-4 max-h-80 space-y-2 overflow-y-auto pr-1">{visibleRfqs.filter((rfq) => rfq.status === status).map((rfq, index) => <div key={rfq.id ?? `${rfq.customer_name}-${rfq.rfq_date}-${index}`} className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60"><div className="flex justify-between gap-2"><p className="truncate text-xs font-bold">{rfq.customer_name}</p><span className={`h-2 w-2 shrink-0 rounded-full ${status === "Won" ? "bg-emerald-500" : status === "Lost" ? "bg-rose-400" : "bg-amber-400"}`} /></div><p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">{rfq.rfq_description}</p></div>)}</div></div>)}
           </div>
         </section>
       </div>

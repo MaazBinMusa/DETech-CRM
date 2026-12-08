@@ -3,6 +3,8 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { apiRequest, getSession } from "@/lib/api";
+import PageBreadcrumbs from "@/components/page-breadcrumbs";
+import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 
 type LineItem = { description: string; quantity: string; unit_price: string };
 type VersionSummary = { id: string; version_number: number; quote_number: string };
@@ -43,6 +45,9 @@ export default function QuotationEditorPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [isDirty, setIsDirty] = useState(false);
+
+  useUnsavedChanges(isDirty);
 
   useEffect(() => {
     const load = async () => {
@@ -138,6 +143,7 @@ export default function QuotationEditorPage() {
         authenticated: true,
         body: JSON.stringify(payload),
       });
+      setIsDirty(false);
       router.push(`/quotation-versions/${saved.id}`);
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : "Unable to save the quotation.");
@@ -147,18 +153,23 @@ export default function QuotationEditorPage() {
   };
 
   if (loading) return <main className="flex min-h-screen items-center justify-center bg-slate-100 text-slate-600 dark:bg-slate-950 dark:text-slate-200">Loading quotation editor...</main>;
-  if (!rfq) return <main className="min-h-screen bg-slate-100 p-8 dark:bg-slate-950"><div className="mx-auto max-w-2xl rounded-2xl bg-white p-8 dark:bg-slate-900"><p role="alert" className="text-red-700 dark:text-red-300">{error || "RFQ unavailable."}</p><a href="/quotation-register" className="mt-4 inline-block text-sm font-semibold text-sky-700 hover:underline dark:text-sky-300">Return to RFQ register</a></div></main>;
+  if (!rfq) return <main className="min-h-screen bg-slate-100 p-8 dark:bg-slate-950"><div className="mx-auto max-w-2xl"><PageBreadcrumbs items={[{ label: "Dashboard", href: "/dashboard" }, { label: "RFQ register", href: "/quotation-register" }, { label: "Generate quotation" }]} /><div className="mt-5 rounded-2xl bg-white p-8 dark:bg-slate-900"><p role="alert" className="text-red-700 dark:text-red-300">{error || "RFQ unavailable."}</p><a href="/quotation-register" className="mt-4 inline-block text-sm font-semibold text-sky-700 hover:underline dark:text-sky-300">Return to RFQ register</a></div></div></main>;
 
   return (
     <main className="min-h-screen bg-slate-100 px-5 py-8 dark:bg-slate-950 sm:px-8">
       <div className="mx-auto max-w-7xl space-y-6">
+        <PageBreadcrumbs items={[
+          { label: "Dashboard", href: "/dashboard" },
+          { label: "RFQ register", href: "/quotation-register" },
+          { label: revisionOf ? "Revise quotation" : "Generate quotation" },
+        ]} />
         <header className="flex items-center justify-between gap-4">
           <div><p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-400">DETech CRM / Quotation</p><h1 className="mt-2 text-3xl font-bold text-slate-900 dark:text-white">{revisionOf ? "Create revised quotation" : "Generate quotation"}</h1></div>
           <a href={`/quotation-register`} className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-white dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">RFQ register</a>
         </header>
 
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(300px,0.7fr)]">
-          <form onSubmit={submit} className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <form onSubmit={submit} onChangeCapture={() => setIsDirty(true)} className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <section className="rounded-xl bg-slate-50 p-4 dark:bg-slate-800/70">
               <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-wider text-slate-500">From RFQ</p><h2 className="mt-1 text-lg font-bold text-slate-900 dark:text-white">{rfq.customer_name}</h2></div><span className="rounded-full bg-sky-100 px-3 py-1 text-xs font-bold text-sky-800 dark:bg-sky-900/50 dark:text-sky-200">RFQ {rfq.rfq_date}</span></div>
               <p className="mt-3 whitespace-pre-wrap text-sm text-slate-600 dark:text-slate-300">{rfq.rfq_description}</p>
@@ -166,7 +177,7 @@ export default function QuotationEditorPage() {
             </section>
 
             <section>
-              <div className="mb-3 flex items-center justify-between gap-3"><div><h2 className="text-lg font-bold text-slate-900 dark:text-white">Quotation items</h2><p className="text-sm text-slate-500 dark:text-slate-400">Each save creates a new, preserved version.</p></div><button type="button" onClick={() => setItems((current) => [...current, { ...emptyItem }])} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">Add item</button></div>
+              <div className="mb-3 flex items-center justify-between gap-3"><div><h2 className="text-lg font-bold text-slate-900 dark:text-white">Quotation items</h2><p className="text-sm text-slate-500 dark:text-slate-400">Each save creates a new, preserved version.</p></div><button type="button" onClick={() => { setIsDirty(true); setItems((current) => [...current, { ...emptyItem }]); }} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">Add item</button></div>
               <div className="space-y-3">
                 {items.map((item, index) => {
                   const amount = (Number(item.quantity) || 0) * (Number(item.unit_price) || 0);
@@ -175,7 +186,7 @@ export default function QuotationEditorPage() {
                     <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">Qty<input type="number" min="0.01" step="0.01" value={item.quantity} onChange={(event) => updateItem(index, { quantity: event.target.value })} required className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-white" /></label>
                     <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">Unit price<input type="number" min="0" step="0.01" value={item.unit_price} onChange={(event) => updateItem(index, { unit_price: event.target.value })} required className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-white" /></label>
                     <div className="self-end pb-2 text-sm font-bold text-slate-800 dark:text-slate-100">{money.format(amount)}</div>
-                    <button type="button" disabled={items.length === 1} onClick={() => setItems((current) => current.filter((_, itemIndex) => itemIndex !== index))} aria-label={`Remove item ${index + 1}`} className="self-end pb-2 text-sm text-rose-600 hover:underline disabled:opacity-30">Remove</button>
+                    <button type="button" disabled={items.length === 1} onClick={() => { setIsDirty(true); setItems((current) => current.filter((_, itemIndex) => itemIndex !== index)); }} aria-label={`Remove item ${index + 1}`} className="self-end pb-2 text-sm text-rose-600 hover:underline disabled:opacity-30">Remove</button>
                   </div>;
                 })}
               </div>

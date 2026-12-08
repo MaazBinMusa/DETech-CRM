@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { apiRequest, getSession } from "@/lib/api";
+import PageBreadcrumbs from "@/components/page-breadcrumbs";
 
 type QuotationVersion = {
   id: string;
@@ -53,12 +54,17 @@ export default function QuotationVersionPage() {
   }, [quotation]);
 
   if (loading) return <main className="flex min-h-screen items-center justify-center bg-slate-100 text-slate-600 dark:bg-slate-950 dark:text-slate-200">Loading quotation...</main>;
-  if (!quotation) return <main className="min-h-screen bg-slate-100 p-8 dark:bg-slate-950"><div role="alert" className="mx-auto max-w-2xl rounded-xl border border-red-200 bg-red-50 p-5 text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">{error || "Quotation not found."}<p className="mt-3"><Link href="/quotation-versions" className="font-semibold underline">Go to quotation history</Link></p></div></main>;
+  if (!quotation) return <main className="min-h-screen bg-slate-100 p-8 dark:bg-slate-950"><div className="mx-auto max-w-4xl"><PageBreadcrumbs items={[{ label: "Dashboard", href: "/dashboard" }, { label: "Quotation history", href: "/quotation-versions" }, { label: "Quotation" }]} /><div role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-5 text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">{error || "Quotation not found."}<p className="mt-3"><Link href="/quotation-versions" className="font-semibold underline">Go to quotation history</Link></p></div></div></main>;
 
   return (
     <main className="min-h-screen bg-slate-100 px-4 py-8 dark:bg-slate-950 sm:px-8 print:bg-white print:p-0">
       <div className="print-hidden mx-auto mb-5 flex max-w-4xl flex-wrap items-center justify-between gap-3">
-        <Link href="/quotation-versions" className="text-sm font-semibold text-slate-600 hover:underline dark:text-slate-300">← Quotation history</Link>
+        <PageBreadcrumbs items={[
+          { label: "Dashboard", href: "/dashboard" },
+          { label: "RFQ register", href: "/quotation-register" },
+          { label: "Quotation history", href: "/quotation-versions" },
+          { label: quotation.quote_number },
+        ]} />
         <div className="flex gap-2">
           <a href={`/quotation-editor?revisionOf=${encodeURIComponent(quotation.id)}`} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">Create revision</a>
           <button type="button" onClick={() => window.print()} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800">Print / Save PDF</button>

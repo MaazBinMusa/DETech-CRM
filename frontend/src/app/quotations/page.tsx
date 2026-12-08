@@ -3,6 +3,8 @@
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { apiRequest, getSession } from "@/lib/api";
+import PageBreadcrumbs from "@/components/page-breadcrumbs";
+import { confirmLeaveWithUnsavedChanges, useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 
 type Customer = {
   id: string;
@@ -54,6 +56,9 @@ export default function QuotationsPage() {
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [editingRfqId, setEditingRfqId] = useState<string | null>(null);
+  const [isDirty, setIsDirty] = useState(false);
+
+  useUnsavedChanges(isDirty);
 
   const loadData = async () => {
     const [customerData, rfqData] = await Promise.all([
@@ -110,6 +115,8 @@ export default function QuotationsPage() {
   }, [router]);
 
   const editRfq = (rfq: Rfq) => {
+    if (isDirty && !confirmLeaveWithUnsavedChanges()) return;
+    setIsDirty(false);
     setEditingRfqId(rfq.id);
     setForm({
       customerId: rfq.customer_id,
@@ -127,10 +134,38 @@ export default function QuotationsPage() {
     router.push(`/quotations?edit=${encodeURIComponent(rfq.id)}`);
   };
 
-  const resetForm = () => {
+  const resetForm = (confirmDiscard = false) => {
+    if (confirmDiscard && isDirty && !confirmLeaveWithUnsavedChanges()) return;
+    setIsDirty(false);
     setEditingRfqId(null);
     setForm(emptyForm);
     router.push("/quotations");
+  };
+
+  const deleteRfq = async (rfq: Rfq) => {
+    const count = rfq.quotation_count;
+    const related = `${count} saved quotation ${count === 1 ? "version" : "versions"}`;
+    const unsavedNote = editingRfqId === rfq.id && isDirty ? " Any unsaved changes in this form will also be discarded." : "";
+    if (!window.confirm(`Delete this RFQ for ${rfq.customer_name}? This will also permanently delete ${related}.${unsavedNote}`)) return;
+
+    setError("");
+    setMessage("");
+    try {
+      const result = await apiRequest<{ quotation_count: number }>(`/api/rfqs/${rfq.id}`, {
+        method: "DELETE",
+        authenticated: true,
+      });
+      setRfqs((current) => current.filter((item) => item.id !== rfq.id));
+      setMessage(`RFQ deleted with ${result.quotation_count} quotation ${result.quotation_count === 1 ? "version" : "versions"}.`);
+      if (editingRfqId === rfq.id) {
+        setIsDirty(false);
+        setEditingRfqId(null);
+        setForm(emptyForm);
+        router.push("/quotations");
+      }
+    } catch (deleteError) {
+      setError(deleteError instanceof Error ? deleteError.message : "Unable to delete the RFQ.");
+    }
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -182,6 +217,7 @@ export default function QuotationsPage() {
         authenticated: true,
         body: JSON.stringify(payload),
       });
+      setIsDirty(false);
       setMessage(editingRfqId ? "RFQ updated successfully." : "RFQ saved successfully.");
       resetForm();
       try {
@@ -203,6 +239,11 @@ export default function QuotationsPage() {
   return (
     <main className="min-h-screen bg-slate-100 px-5 py-8 dark:bg-slate-950 sm:px-8">
       <div className="mx-auto max-w-7xl space-y-6">
+        <PageBreadcrumbs items={[
+          { label: "Dashboard", href: "/dashboard" },
+          { label: "RFQ register", href: "/quotation-register" },
+          { label: editingRfqId ? "Edit RFQ" : "Add RFQ" },
+        ]} />
         <header className="flex items-center justify-between gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-sky-600">DETech CRM / RFQ workflow</p>
@@ -218,10 +259,10 @@ export default function QuotationsPage() {
           <form onSubmit={handleSubmit} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <div className="mb-6 flex items-start justify-between gap-4">
               <div><h2 className="text-xl font-bold text-slate-900 dark:text-white">{editingRfqId ? "RFQ details" : "New customer request"}</h2><p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Record the request first; generate one or more quotation versions from the RFQ register.</p></div>
-              {editingRfqId ? <button type="button" onClick={resetForm} className="text-sm font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white">Cancel edit</button> : null}
+              {editingRfqId ? <button type="button" onClick={() => resetForm(true)} className="text-sm font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white">Cancel edit</button> : null}
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 md:grid-cols-2" onChangeCapture={() => setIsDirty(true)}>
               <label className="md:col-span-2 text-sm font-medium text-slate-700 dark:text-slate-200">Customer
                 <select value={form.customerId} onChange={(event) => setForm({ ...form, customerId: event.target.value })} required disabled={!customers.length} className="select-chevron mt-2 block w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-sky-500 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-white">
                   <option value="">Select a customer</option>
@@ -273,7 +314,7 @@ export default function QuotationsPage() {
                 {rfqs.slice(0, 7).map((rfq) => (
                   <article key={rfq.id} className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
                     <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate font-semibold text-slate-900 dark:text-white">{rfq.customer_name}</p><p className="mt-1 line-clamp-2 text-xs text-slate-500 dark:text-slate-400">{rfq.rfq_description}</p></div><span className="shrink-0 rounded-full bg-sky-100 px-2 py-1 text-[10px] font-bold text-sky-800 dark:bg-sky-900/50 dark:text-sky-200">{rfq.quotation_count} {rfq.quotation_count === 1 ? "quote" : "quotes"}</span></div>
-                    <div className="mt-3 flex gap-3 text-xs font-semibold"><button type="button" onClick={() => editRfq(rfq)} className="text-sky-700 hover:underline dark:text-sky-300">Edit RFQ</button>{rfq.quotation_versions[0] ? <a href={`/quotation-versions/${rfq.quotation_versions[0].id}`} className="text-emerald-700 hover:underline dark:text-emerald-300">Latest quote</a> : <a href={`/quotation-editor?rfq=${encodeURIComponent(rfq.id)}`} className="text-emerald-700 hover:underline dark:text-emerald-300">Generate quote</a>}</div>
+                    <div className="mt-3 flex flex-wrap gap-3 text-xs font-semibold"><button type="button" onClick={() => editRfq(rfq)} className="text-sky-700 hover:underline dark:text-sky-300">Edit RFQ</button><button type="button" onClick={() => void deleteRfq(rfq)} className="text-rose-700 hover:underline dark:text-rose-300">Delete</button>{rfq.quotation_versions[0] ? <a href={`/quotation-versions/${rfq.quotation_versions[0].id}`} className="text-emerald-700 hover:underline dark:text-emerald-300">Latest quote</a> : <a href={`/quotation-editor?rfq=${encodeURIComponent(rfq.id)}`} className="text-emerald-700 hover:underline dark:text-emerald-300">Generate quote</a>}</div>
                   </article>
                 ))}
               </div>

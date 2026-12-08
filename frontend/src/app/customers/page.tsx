@@ -3,6 +3,8 @@
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { apiRequest, getSession } from "@/lib/api";
+import PageBreadcrumbs from "@/components/page-breadcrumbs";
+import { confirmLeaveWithUnsavedChanges, useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 
 type CustomerRow = {
   id: string;
@@ -38,6 +40,9 @@ export default function CustomersPage() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [isDirty, setIsDirty] = useState(false);
+
+  useUnsavedChanges(isDirty);
 
   useEffect(() => {
     const load = async () => {
@@ -145,6 +150,7 @@ export default function CustomersPage() {
     }
 
     setSubmitting(false);
+    setIsDirty(false);
     setForm(emptyForm);
     setEditingCustomerId(null);
     setMessage(editingCustomerId ? "Customer updated successfully." : "Customer created successfully.");
@@ -152,6 +158,8 @@ export default function CustomersPage() {
   };
 
   const editCustomer = (customer: CustomerRow) => {
+    if (isDirty && !confirmLeaveWithUnsavedChanges()) return;
+    setIsDirty(false);
     setEditingCustomerId(customer.id);
     setForm({
       customerName: customer.customer_name,
@@ -173,11 +181,13 @@ export default function CustomersPage() {
       const impact = await apiRequest<{ rfq_count: number; quotation_count: number }>(`/api/customers/${customer.id}/deletion-impact`, { authenticated: true });
       const rfqLabel = `${impact.rfq_count} ${impact.rfq_count === 1 ? "RFQ" : "RFQs"}`;
       const quotationLabel = `${impact.quotation_count} ${impact.quotation_count === 1 ? "quotation version" : "quotation versions"}`;
-      if (!window.confirm(`Delete ${customer.customer_name}? This will also permanently delete ${rfqLabel} and ${quotationLabel}.`)) return;
+      const unsavedNote = editingCustomerId === customer.id && isDirty ? " The unsaved changes in this form will also be discarded." : "";
+      if (!window.confirm(`Delete ${customer.customer_name}? This will also permanently delete ${rfqLabel} and ${quotationLabel}.${unsavedNote}`)) return;
 
       const deleted = await apiRequest<{ rfq_count: number; quotation_count: number }>(`/api/customers/${customer.id}`, { method: "DELETE", authenticated: true });
       setMessage(`Customer deleted with ${deleted.rfq_count} RFQs and ${deleted.quotation_count} quotation versions.`);
       if (editingCustomerId === customer.id) {
+        setIsDirty(false);
         setEditingCustomerId(null);
         setForm(emptyForm);
       }
@@ -203,27 +213,32 @@ export default function CustomersPage() {
   return (
     <main className="min-h-screen bg-slate-100 px-6 py-10 dark:bg-slate-950">
       <div className="mx-auto max-w-6xl space-y-8">
+        <PageBreadcrumbs items={[
+          { label: "Dashboard", href: "/dashboard" },
+          { label: "Customers" },
+        ]} />
         <div className="flex items-center justify-between">
           <div>
             <p className="text-sm font-medium uppercase tracking-[0.2em] text-sky-600">DETech CRM</p>
             <h1 className="mt-2 text-3xl font-bold text-slate-900 dark:text-white">Customers</h1>
           </div>
           <a
-            href="/dashboard"
+            href="/customer-codes"
             className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
           >
-            Back to dashboard
+            Customer registry
           </a>
         </div>
 
         <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
           <form
             onSubmit={handleSubmit}
+            onChangeCapture={() => setIsDirty(true)}
             className="rounded-2xl border border-slate-200 bg-white p-6 shadow-lg dark:border-slate-800 dark:bg-slate-900"
           >
             <div className="mb-5 flex items-center justify-between gap-3">
               <h2 className="text-xl font-bold text-slate-900 dark:text-white">{editingCustomerId ? "Edit customer" : "Add a customer"}</h2>
-              {editingCustomerId ? <button type="button" onClick={() => { setEditingCustomerId(null); setForm(emptyForm); }} className="text-sm font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white">Cancel edit</button> : null}
+              {editingCustomerId ? <button type="button" onClick={() => { if (isDirty && !confirmLeaveWithUnsavedChanges()) return; setIsDirty(false); setEditingCustomerId(null); setForm(emptyForm); }} className="text-sm font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white">Cancel edit</button> : null}
             </div>
 
             <div className="grid gap-5 md:grid-cols-2">

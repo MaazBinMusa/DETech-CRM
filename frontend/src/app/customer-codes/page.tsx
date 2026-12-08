@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { apiRequest, getSession } from "@/lib/api";
+import PageBreadcrumbs from "@/components/page-breadcrumbs";
 
 type CustomerCodeRow = {
   id: string;
@@ -18,6 +19,15 @@ export default function CustomerCodesPage() {
   const [codes, setCodes] = useState<CustomerCodeRow[]>([]);
   const [error, setError] = useState("");
 
+  const fetchCodes = useCallback(async () => {
+    try {
+      const data = await apiRequest<CustomerCodeRow[]>("/api/customer-codes", { authenticated: true });
+      setCodes(data);
+    } catch (fetchError) {
+      setError(fetchError instanceof Error ? fetchError.message : "Unable to load customer codes.");
+    }
+  }, []);
+
   useEffect(() => {
     const load = async () => {
       if (!getSession()) {
@@ -30,16 +40,7 @@ export default function CustomerCodesPage() {
     };
 
     load();
-  }, [router]);
-
-  const fetchCodes = async () => {
-    try {
-      const data = await apiRequest<CustomerCodeRow[]>("/api/customer-codes", { authenticated: true });
-      setCodes(data);
-    } catch (fetchError) {
-      setError(fetchError instanceof Error ? fetchError.message : "Unable to load customer codes.");
-    }
-  };
+  }, [fetchCodes, router]);
 
   if (loadingSession) {
     return (
@@ -50,43 +51,41 @@ export default function CustomerCodesPage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-100 px-6 py-10 dark:bg-slate-950">
-      <div className="mx-auto max-w-5xl space-y-8">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm font-medium uppercase tracking-[0.2em] text-sky-600">DETech CRM</p>
-            <h1 className="mt-2 text-3xl font-bold text-slate-900 dark:text-white">Customer codes</h1>
-          </div>
-          <a
-            href="/dashboard"
-            className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-          >
-            Back to dashboard
-          </a>
-        </div>
+    <main className="min-h-screen bg-[#f3f6f5] px-5 py-8 text-slate-900 dark:bg-slate-950 dark:text-white sm:px-8">
+      <div className="mx-auto max-w-5xl space-y-6">
+        <PageBreadcrumbs items={[
+          { label: "Dashboard", href: "/dashboard" },
+          { label: "Customers", href: "/customers" },
+          { label: "Customer registry" },
+        ]} />
+        <header>
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-400">Customer records</p>
+          <h1 className="mt-2 text-3xl font-black tracking-tight">Customer registry</h1>
+          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">Codes are created automatically when you add a customer. This registry is read-only.</p>
+        </header>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-lg dark:border-slate-800 dark:bg-slate-900">
-            <p className="mb-5 text-sm text-slate-600 dark:text-slate-400">Codes are created automatically when you add a customer. This page is a read-only registry.</p>
-            <h2 className="mb-5 text-xl font-bold text-slate-900 dark:text-white">Available codes</h2>
+        {error ? <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">{error}</p> : null}
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <h2 className="mb-5 text-lg font-bold">Available codes <span className="ml-1 text-sm font-medium text-slate-500">({codes.length})</span></h2>
 
-            {codes.length === 0 ? (
-              <p className="text-sm text-slate-500 dark:text-slate-400">No customer codes created yet.</p>
-            ) : (
-              <div className="space-y-3">
-                {codes.map((row, index) => (
-                  <div
-                    key={row.id ?? `${row.combined}-${index}`}
-                    className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-800/50"
-                  >
-                    <span className="font-semibold text-slate-900 dark:text-white">{row.combined}</span>
-                    <span className="text-xs uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">
-                      {row.industry_code}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+          {codes.length === 0 ? (
+            <p className="text-sm text-slate-500 dark:text-slate-400">No customer codes created yet.</p>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {codes.map((row, index) => (
+                <div
+                  key={row.id ?? `${row.combined}-${index}`}
+                  className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-700 dark:bg-slate-800/50"
+                >
+                  <span className="font-semibold">{row.combined}</span>
+                  <span className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">
+                    {row.industry_code}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
       </div>
     </main>
   );

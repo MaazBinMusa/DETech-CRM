@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiRequest, getSession } from "@/lib/api";
+import PageBreadcrumbs from "@/components/page-breadcrumbs";
 
 type QuotationVersionSummary = {
   id: string;
@@ -110,6 +111,12 @@ export default function RfqRegisterPage() {
   return (
     <main className="min-h-screen bg-[#f3f6f5] text-slate-900">
       <div className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8">
+        <div className="mb-4">
+          <PageBreadcrumbs items={[
+            { label: "Dashboard", href: "/dashboard" },
+            { label: "RFQ register" },
+          ]} />
+        </div>
         <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div><p className="text-xs font-bold uppercase tracking-[0.22em] text-emerald-700">DETech CRM / Register</p><h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">RFQ Register</h1><p className="mt-2 text-sm text-slate-500">Track customer requests and open their generated quotation documents.</p></div>
           <div className="flex gap-2"><a href="/quotations" className="rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-slate-700">+ Add RFQ</a><Link href="/quotation-versions" className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Quotation history</Link><a href="/dashboard" className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Dashboard</a></div>

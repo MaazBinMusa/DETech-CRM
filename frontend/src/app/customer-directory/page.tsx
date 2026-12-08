@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { apiRequest, getSession } from "@/lib/api";
+import PageBreadcrumbs from "@/components/page-breadcrumbs";
 
 type CustomerRow = {
   id: string;
@@ -107,6 +108,13 @@ export default function CustomerDirectoryPage() {
   return (
     <main className="min-h-screen bg-[#f4f6f8] text-slate-900">
       <div className="mx-auto max-w-[1500px] px-4 py-6 sm:px-6 lg:px-8">
+        <div className="mb-4">
+          <PageBreadcrumbs items={[
+            { label: "Dashboard", href: "/dashboard" },
+            { label: "Customers", href: "/customers" },
+            { label: "Directory" },
+          ]} />
+        </div>
         <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.22em] text-sky-700">DETech CRM / Directory</p>

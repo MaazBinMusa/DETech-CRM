@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { apiRequest, getSession } from "@/lib/api";
+import PageBreadcrumbs from "@/components/page-breadcrumbs";
 
 type QuotationVersion = {
   id: string;
@@ -61,6 +62,10 @@ export default function QuotationVersionsPage() {
   return (
     <main className="min-h-screen bg-slate-100 px-5 py-8 dark:bg-slate-950 sm:px-8">
       <div className="mx-auto max-w-7xl space-y-6">
+        <PageBreadcrumbs items={[
+          { label: "Dashboard", href: "/dashboard" },
+          { label: "Quotation history" },
+        ]} />
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div><p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-400">DETech CRM / Documents</p><h1 className="mt-2 text-3xl font-black text-slate-900 dark:text-white">Quotation history</h1><p className="mt-2 text-sm text-slate-500 dark:text-slate-400">Every generated quotation and revision, with printable receipts.</p></div>
           <a href="/quotation-register" className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-white dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">RFQ register</a>
